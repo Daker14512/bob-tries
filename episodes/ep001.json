@@ -1,0 +1,619 @@
+{
+ "id": "ep001",
+ "title": "Bob Tries to Make Toast",
+ "next": "Tomorrow: Bob tries to catch the bus.",
+ "voices": {
+  "N": [
+   "bm_george",
+   0.95
+  ],
+  "bob": [
+   "am_puck",
+   1.0
+  ],
+  "nei": [
+   "af_bella",
+   1.0
+  ]
+ },
+ "cast": {
+  "bob": {
+   "x": -1000,
+   "accent": true
+  },
+  "nei": {
+   "x": 1830
+  }
+ },
+ "props": [
+  {
+   "id": "wall",
+   "type": "sidewall",
+   "x": 720
+  },
+  {
+   "id": "clock",
+   "type": "clock",
+   "x": -470,
+   "y": -600
+  },
+  {
+   "id": "counter",
+   "type": "counter",
+   "x": 0
+  },
+  {
+   "id": "toaster",
+   "type": "toaster",
+   "x": 60,
+   "y": -190
+  },
+  {
+   "id": "mug",
+   "type": "mug",
+   "x": -250,
+   "y": -190
+  },
+  {
+   "id": "bread",
+   "type": "bread",
+   "x": -110,
+   "y": -190
+  },
+  {
+   "id": "bowl",
+   "type": "bowl",
+   "x": -110,
+   "y": -190,
+   "hidden": true
+  },
+  {
+   "id": "tree",
+   "type": "tree",
+   "x": 1180
+  },
+  {
+   "id": "table",
+   "type": "table",
+   "x": 1690
+  },
+  {
+   "id": "plate",
+   "type": "plate",
+   "x": 1690,
+   "y": -150
+  },
+  {
+   "id": "toast",
+   "type": "toast",
+   "x": 60,
+   "y": -230,
+   "hidden": true
+  }
+ ],
+ "beats": [
+  {
+   "id": "b01",
+   "who": "N",
+   "text": "This is Bob.",
+   "short": true,
+   "cam": [
+    -150,
+    1
+   ],
+   "do": [
+    {
+     "a": "walk",
+     "who": "bob",
+     "to": -150,
+     "at": 0,
+     "d": 1.8
+    }
+   ]
+  },
+  {
+   "id": "b02",
+   "who": "N",
+   "text": "Every morning, Bob wants exactly one thing.",
+   "short": true,
+   "do": [
+    {
+     "a": "sym",
+     "who": "bob",
+     "s": "?",
+     "at": 1.2,
+     "d": 1.6
+    }
+   ]
+  },
+  {
+   "id": "b03",
+   "who": "bob",
+   "text": "Toast!",
+   "short": true,
+   "do": [
+    {
+     "a": "cheer",
+     "who": "bob",
+     "at": 0,
+     "d": 1.2
+    }
+   ],
+   "hold": 1.5
+  },
+  {
+   "id": "b04",
+   "who": "N",
+   "text": "Bread in.",
+   "do": [
+    {
+     "a": "reach",
+     "who": "bob",
+     "prop": "bread",
+     "at": 0,
+     "d": 0.5
+    },
+    {
+     "a": "hold",
+     "who": "bob",
+     "prop": "bread",
+     "at": 0.45
+    },
+    {
+     "a": "walk",
+     "who": "bob",
+     "to": -20,
+     "at": 0.55,
+     "d": 0.6
+    },
+    {
+     "a": "place",
+     "who": "bob",
+     "prop": "bread",
+     "to": [
+      60,
+      -250
+     ],
+     "at": 1.15,
+     "d": 0.3
+    },
+    {
+     "a": "hide",
+     "prop": "bread",
+     "at": 1.5
+    }
+   ],
+   "hold": 1.9
+  },
+  {
+   "id": "b05",
+   "who": "N",
+   "text": "Lever down.",
+   "do": [
+    {
+     "a": "reach",
+     "who": "bob",
+     "prop": "toaster",
+     "dx": 80,
+     "dy": -60,
+     "at": 0,
+     "d": 0.7
+    },
+    {
+     "a": "set",
+     "prop": "toaster",
+     "key": "lever",
+     "v": 1,
+     "at": 0.35,
+     "d": 0.15,
+     "sfx": "click"
+    }
+   ],
+   "hold": 1.3
+  },
+  {
+   "id": "b06",
+   "who": "N",
+   "text": "Now, wait.",
+   "short": true,
+   "cam": [
+    -60,
+    1.15
+   ],
+   "do": [
+    {
+     "a": "set",
+     "prop": "clock",
+     "key": "spin",
+     "v": 1,
+     "at": 0,
+     "d": 0.1
+    }
+   ]
+  },
+  {
+   "id": "b07",
+   "who": "N",
+   "text": "Bob does not like waiting.",
+   "short": true,
+   "do": [
+    {
+     "a": "tap",
+     "who": "bob",
+     "at": 0,
+     "d": 2.6
+    }
+   ],
+   "hold": 2.8
+  },
+  {
+   "id": "b08",
+   "who": "bob",
+   "text": "Come on... come on...",
+   "do": [
+    {
+     "a": "peek",
+     "who": "bob",
+     "dir": 1,
+     "at": 0,
+     "d": 2.4
+    },
+    {
+     "a": "sym",
+     "who": "bob",
+     "s": "sweat",
+     "at": 0.6,
+     "d": 1.6
+    }
+   ],
+   "hold": 2.5
+  },
+  {
+   "id": "b09",
+   "who": "N",
+   "text": "So Bob turns the dial. All the way up.",
+   "short": true,
+   "do": [
+    {
+     "a": "reach",
+     "who": "bob",
+     "prop": "toaster",
+     "dx": 80,
+     "dy": -20,
+     "at": 0.6,
+     "d": 1.8
+    },
+    {
+     "a": "set",
+     "prop": "toaster",
+     "key": "dial",
+     "v": 1,
+     "at": 1.0,
+     "d": 1.2,
+     "sfx": "ratchet"
+    },
+    {
+     "a": "word",
+     "text": "MAX",
+     "x": 150,
+     "y": -360,
+     "at": 2.0,
+     "d": 1.0
+    }
+   ],
+   "hold": 3.3
+  },
+  {
+   "id": "b10",
+   "who": "N",
+   "text": "The toaster begins to hum.",
+   "do": [
+    {
+     "a": "set",
+     "prop": "toaster",
+     "key": "shake",
+     "v": 0.35,
+     "at": 0,
+     "d": 0.3,
+     "sfx": "hum"
+    }
+   ]
+  },
+  {
+   "id": "b11",
+   "who": "N",
+   "text": "Then it begins to smoke.",
+   "short": true,
+   "do": [
+    {
+     "a": "smoke",
+     "x": 60,
+     "y": -300,
+     "at": 0.2,
+     "end": "b15+1.8"
+    },
+    {
+     "a": "set",
+     "prop": "toaster",
+     "key": "hot",
+     "v": 1,
+     "at": 0.2,
+     "d": 1.5
+    },
+    {
+     "a": "jump",
+     "who": "bob",
+     "at": 0.9,
+     "d": 0.7
+    },
+    {
+     "a": "sym",
+     "who": "bob",
+     "s": "!",
+     "at": 0.9,
+     "d": 1.2
+    }
+   ]
+  },
+  {
+   "id": "b12",
+   "who": "bob",
+   "text": "No, no, no, no!",
+   "short": true,
+   "do": [
+    {
+     "a": "panic",
+     "who": "bob",
+     "at": 0,
+     "d": 2.2
+    }
+   ],
+   "hold": 2.4
+  },
+  {
+   "id": "b13",
+   "who": "N",
+   "text": "Bob grabs the nearest thing to put out the fire.",
+   "short": true,
+   "do": [
+    {
+     "a": "walk",
+     "who": "bob",
+     "to": -230,
+     "at": 0.2,
+     "d": 0.6
+    },
+    {
+     "a": "reach",
+     "who": "bob",
+     "prop": "mug",
+     "at": 0.8,
+     "d": 0.5
+    },
+    {
+     "a": "hold",
+     "who": "bob",
+     "prop": "mug",
+     "at": 1.2
+    },
+    {
+     "a": "walk",
+     "who": "bob",
+     "to": -60,
+     "at": 1.5,
+     "d": 0.6
+    }
+   ],
+   "hold": 2.4
+  },
+  {
+   "id": "b14",
+   "who": "N",
+   "text": "It is his coffee.",
+   "short": true,
+   "do": [
+    {
+     "a": "throw",
+     "who": "bob",
+     "prop": "mug",
+     "to": [
+      60,
+      -290
+     ],
+     "at": 0.2,
+     "d": 0.5
+    },
+    {
+     "a": "splash",
+     "x": 60,
+     "y": -290,
+     "at": 0.55
+    },
+    {
+     "a": "word",
+     "text": "FZZT!",
+     "x": 230,
+     "y": -420,
+     "at": 0.8,
+     "d": 1.2
+    },
+    {
+     "a": "sparks",
+     "x": 60,
+     "y": -300,
+     "at": 0.8
+    },
+    {
+     "a": "set",
+     "prop": "toaster",
+     "key": "shake",
+     "v": 1,
+     "at": 0.8,
+     "d": 0.3
+    }
+   ],
+   "hold": 2.2
+  },
+  {
+   "id": "b15",
+   "who": "N",
+   "text": "The toaster has had enough.",
+   "short": true,
+   "cam": [
+    100,
+    0.95
+   ],
+   "do": [
+    {
+     "a": "word",
+     "text": "POP!",
+     "x": 160,
+     "y": -480,
+     "at": 1.8,
+     "d": 1.0
+    },
+    {
+     "a": "set",
+     "prop": "toaster",
+     "key": "lever",
+     "v": 0,
+     "at": 1.8,
+     "d": 0.08
+    },
+    {
+     "a": "set",
+     "prop": "toaster",
+     "key": "shake",
+     "v": 0,
+     "at": 1.85,
+     "d": 0.4
+    },
+    {
+     "a": "fly",
+     "prop": "toast",
+     "path": [
+      [
+       60,
+       -250
+      ],
+      [
+       300,
+       -900
+      ],
+      [
+       720,
+       -540
+      ],
+      [
+       1250,
+       -760
+      ],
+      [
+       1690,
+       -175
+      ]
+     ],
+     "at": 1.8,
+     "end": "b18+1.6",
+     "spin": 7
+    },
+    {
+     "a": "jump",
+     "who": "bob",
+     "at": 1.85,
+     "d": 0.7
+    }
+   ],
+   "hold": 2.7
+  },
+  {
+   "id": "b16",
+   "who": "N",
+   "text": "The toast sails out the window...",
+   "short": true,
+   "cam": [
+    800,
+    0.95,
+    2.2
+   ]
+  },
+  {
+   "id": "b17",
+   "who": "N",
+   "text": "...across the garden...",
+   "cam": [
+    1300,
+    0.95
+   ]
+  },
+  {
+   "id": "b18",
+   "who": "N",
+   "text": "...and lands, perfectly golden, on the neighbour's plate.",
+   "short": true,
+   "cam": [
+    1700,
+    1.05,
+    1.6
+   ],
+   "do": [
+    {
+     "a": "word",
+     "text": "PLOP",
+     "x": 1560,
+     "y": -330,
+     "at": 1.65,
+     "d": 1.0
+    }
+   ]
+  },
+  {
+   "id": "b19",
+   "who": "nei",
+   "text": "Oh! Thanks, Bob!",
+   "short": true,
+   "do": [
+    {
+     "a": "cheer",
+     "who": "nei",
+     "at": 0,
+     "d": 1.4
+    }
+   ],
+   "hold": 1.8
+  },
+  {
+   "id": "b20",
+   "who": "N",
+   "text": "Bob had cereal.",
+   "short": true,
+   "cam": [
+    -110,
+    1.15,
+    0.35
+   ],
+   "hold": 2.6,
+   "do": [
+    {
+     "a": "show",
+     "prop": "bowl",
+     "at": 0
+    },
+    {
+     "a": "walk",
+     "who": "bob",
+     "to": -230,
+     "at": 0,
+     "d": 0.01
+    },
+    {
+     "a": "facepalm",
+     "who": "bob",
+     "at": 0.2,
+     "d": 3.0
+    }
+   ]
+  }
+ ],
+ "thumb_t": 33.2
+}
