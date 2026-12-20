@@ -17,6 +17,66 @@ function Show-Msg([string]$text, [string]$kind = "Information", [string]$buttons
     return [System.Windows.Forms.MessageBox]::Show($text, "Binance Bot", $buttons, $kind)
 }
 
+function Test-ApiKeys([string]$k, [string]$s) {
+    # Binance API key / secret: 64 letters+digits each (allow 32-128 to be safe)
+    if (-not $k) { return "Ô API Key đang trống." }
+    if (-not $s) { return "Ô API Secret đang trống." }
+    if ($k -notmatch '^[A-Za-z0-9]{32,128}$') { return "API Key không đúng định dạng (phải là chuỗi chữ và số, không có khoảng trắng). Bạn đang nhập $($k.Length) ký tự." }
+    if ($s -notmatch '^[A-Za-z0-9]{32,128}$') { return "API Secret không đúng định dạng (phải là chuỗi chữ và số, không có khoảng trắng). Bạn đang nhập $($s.Length) ký tự." }
+    if ($k -eq $s) { return "API Key và API Secret giống nhau - có thể bạn dán 2 lần cùng một chuỗi." }
+    return $null
+}
+
+function Read-ApiKeys([string]$cheDo) {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    $f = New-Object System.Windows.Forms.Form
+    $f.Text = "Binance Bot - nhập API key ($cheDo)"
+    $f.ClientSize = New-Object System.Drawing.Size(600, 230)
+    $f.StartPosition = "CenterScreen"
+    $f.FormBorderStyle = "FixedDialog"
+    $f.MaximizeBox = $false
+    $f.MinimizeBox = $false
+    $f.TopMost = $true
+    $f.Font = New-Object System.Drawing.Font("Segoe UI", 10)
+
+    $l1 = New-Object System.Windows.Forms.Label
+    $l1.Text = "API Key:"; $l1.Location = New-Object System.Drawing.Point(15, 22); $l1.AutoSize = $true
+    $t1 = New-Object System.Windows.Forms.TextBox
+    $t1.Location = New-Object System.Drawing.Point(120, 18); $t1.Width = 460
+
+    $l2 = New-Object System.Windows.Forms.Label
+    $l2.Text = "API Secret:"; $l2.Location = New-Object System.Drawing.Point(15, 62); $l2.AutoSize = $true
+    $t2 = New-Object System.Windows.Forms.TextBox
+    $t2.Location = New-Object System.Drawing.Point(120, 58); $t2.Width = 460; $t2.UseSystemPasswordChar = $true
+
+    $cb = New-Object System.Windows.Forms.CheckBox
+    $cb.Text = "Hiện secret"; $cb.Location = New-Object System.Drawing.Point(120, 92); $cb.AutoSize = $true
+    $cb.Add_CheckedChanged({ $t2.UseSystemPasswordChar = -not $cb.Checked })
+
+    $info = New-Object System.Windows.Forms.Label
+    $info.Text = "Dán bằng Ctrl+V hoặc chuột phải > Paste. Key được lưu mã hóa, chỉ tài khoản Windows này đọc được."
+    $info.Location = New-Object System.Drawing.Point(15, 128); $info.Size = New-Object System.Drawing.Size(570, 40)
+
+    $ok = New-Object System.Windows.Forms.Button
+    $ok.Text = "OK"; $ok.Location = New-Object System.Drawing.Point(380, 180); $ok.Width = 95
+    $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $cancel = New-Object System.Windows.Forms.Button
+    $cancel.Text = "Hủy"; $cancel.Location = New-Object System.Drawing.Point(485, 180); $cancel.Width = 95
+    $cancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+
+    $f.Controls.AddRange(@($l1, $t1, $l2, $t2, $cb, $info, $ok, $cancel))
+    $f.AcceptButton = $ok
+    $f.CancelButton = $cancel
+    $f.Add_Shown({ $f.Activate(); $t1.Focus() })
+    $res = $f.ShowDialog()
+    $k = ($t1.Text -replace '\s', '')
+    $s = ($t2.Text -replace '\s', '')
+    $f.Dispose()
+    if ($res -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
+    return @($k, $s)
+}
+
 function Exit-Launcher([int]$code) {
     Write-Log "exit $code"
     Write-Host ""
@@ -87,19 +147,26 @@ Write-Log "config: $($cfg.symbol) $($cfg.interval) $($cfg.market) testnet=$($cfg
 $keyFile = Join-Path $PSScriptRoot "api-keys.xml"
 if ($DoiKey -and (Test-Path $keyFile)) { Remove-Item $keyFile }
 if (-not (Test-Path $keyFile)) {
-    Write-Log "asking for API key (dialog)"
-    Write-Host "Một hộp thoại Windows sẽ hiện ra: ô 'User name' = API Key, ô 'Password' = API Secret." -ForegroundColor Cyan
-    $cred = $null
-    try {
-        $cred = Get-Credential -UserName "API_KEY" -Message "Binance $cheDo`n`nUser name: dán API KEY (xóa chữ API_KEY)`nPassword: dán API SECRET`n`nKey được lưu mã hóa trên máy này."
-    } catch { $cred = $null }
-    if (-not $cred -or -not $cred.UserName -or $cred.UserName.Trim() -eq "API_KEY" -or $cred.Password.Length -eq 0) {
-        Write-Log "key entry cancelled or empty"
-        Write-Host "Chưa nhập key (hoặc bấm Cancel). Bot không chạy." -ForegroundColor Red
+    Write-Log "asking for API key (form)"
+    Write-Host "Một cửa sổ 'nhập API key' sẽ hiện ra (có thể nằm sau các cửa sổ khác - xem thanh taskbar)." -ForegroundColor Cyan
+    $keys = $null
+    for ($try = 1; $try -le 3 -and -not $keys; $try++) {
+        $r = Read-ApiKeys $cheDo
+        if ($null -eq $r) { break }   # Cancel / đóng form
+        $err = Test-ApiKeys $r[0] $r[1]
+        if ($err) {
+            Write-Log "key format rejected: $err"
+            Show-Msg "$err`n`nHãy nhập lại." "Warning" | Out-Null
+        } else { $keys = $r }
+    }
+    if (-not $keys) {
+        Write-Log "key entry cancelled or invalid"
+        Write-Host "Chưa nhập key hợp lệ (hoặc bấm Hủy). Bot không chạy." -ForegroundColor Red
         Exit-Launcher 1
     }
-    $cred = New-Object System.Management.Automation.PSCredential($cred.UserName.Trim(), $cred.Password)
-    $cred | Export-Clixml -Path $keyFile
+    $sec = ConvertTo-SecureString $keys[1] -AsPlainText -Force
+    New-Object System.Management.Automation.PSCredential($keys[0], $sec) | Export-Clixml -Path $keyFile
+    $keys = $null
     Write-Log "API key saved (encrypted)"
 }
 $cred = Import-Clixml -Path $keyFile
