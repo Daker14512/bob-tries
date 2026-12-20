@@ -1,6 +1,6 @@
 {
   "symbol": "BTCUSDT",
-  "interval": "1h",
+  "interval": "4h",
   "market": "futures",
   "testnet": true,
   "leverage": 3,
@@ -12,7 +12,7 @@
     "name": "ema_cross",
     "params": {
       "fast": 9,
-      "slow": 21,
+      "slow": 34,
       "trend": 200,
       "adx_min": 20,
       "bb_n": 20,
@@ -26,16 +26,16 @@
     }
   },
   "filters": {
-    "htf": "4h",
+    "htf": null,
     "htf_ema": 50,
     "hours_utc": null
   },
   "risk": {
     "risk_per_trade": 0.01,
     "sl_atr": 1.5,
-    "tp_rr": 2.0,
+    "tp_rr": 0,
     "breakeven_at_r": 1.0,
-    "trailing_atr": 2.5,
+    "trailing_atr": 3.0,
     "max_daily_loss": 0.03,
     "close_on_daily_limit": true,
     "max_position_pct": 1.0,

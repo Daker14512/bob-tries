@@ -72,6 +72,28 @@ Khi chạy live Futures, bot:
 - mỗi vòng kiểm tra vị thế thật trên sàn: nếu sàn đã đóng lệnh (stop chạy, bị thanh lý, bạn tự đóng) thì bot cập nhật trạng thái; nếu thấy vị thế không phải do bot mở thì bot dừng vào lệnh mới cho đến khi vị thế đó được đóng;
 - chế độ `paper` với Futures có tính funding theo tỉ lệ thật của sàn.
 
+## 1d. Kiểm tra trên nhiều coin
+
+```bash
+python main.py multi -c config.json --symbols BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT,XRPUSDT,DOGEUSDT \
+       --strategy ema_cross,macd_trend --train-days 730 --test-days 180
+```
+
+Tự tải dữ liệu còn thiếu, chạy walk-forward cho từng coin, rồi tổng hợp: số coin có lời, lợi nhuận trung vị, coin tệ nhất, drawdown trung vị. Một lợi thế chỉ có trên 1–2 coin thường là may mắn.
+
+### Kết quả tham khảo (Futures 4h, 12 coin, Long + Short, funding, phí 0.05%)
+
+Walk-forward: tối ưu trên 2 năm, kiểm tra trên 6 tháng kế tiếp, giai đoạn kiểm tra 02/2025 – 12/2026:
+
+| Chiến lược | Coin có lời | Lợi nhuận trung vị | Coin tệ nhất | Drawdown trung vị |
+|---|---|---|---|---|
+| ema_cross | 9/12 | +8.0% | −5.3% | −10.2% |
+| macd_trend | 8/12 | +3.7% | −14.4% | −13.5% |
+| rsi_bollinger | 5/12 | −5.9% | −14.5% | −9.4% |
+| donchian | 2/12 | −6.7% | −32.4% | −18.2% |
+
+`config.futures.example.json` dùng bộ tham số `ema_cross` hay được chọn nhất (EMA 9/34, ADX > 20, SL 1.5 ATR, không TP cố định, trailing 3 ATR). Với bộ cố định này trên 4 năm, số coin có lời theo từng năm là 6/12 (2023), 8/12 (2024), 8/12 (2025), 7/12 (2026). Nghĩa là chiến lược có lời cả khi thị trường tăng, không chỉ nhờ Short. Nhưng lợi thế **nhỏ** (vài % mỗi năm với rủi ro 1%/lệnh) và không đều giữa các coin. Đây là kết quả quá khứ, không đảm bảo tương lai.
+
 ## 2. Paper trading (giá thật, không đặt lệnh)
 
 ```bash
