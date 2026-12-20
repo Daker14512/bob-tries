@@ -164,6 +164,7 @@ if (-not (Test-Path $keyFile)) {
         Write-Host "Chưa nhập key hợp lệ (hoặc bấm Hủy). Bot không chạy." -ForegroundColor Red
         Exit-Launcher 1
     }
+    Write-Log "key length $($keys[0].Length), secret length $($keys[1].Length) (Binance keys are 64)"
     $sec = ConvertTo-SecureString $keys[1] -AsPlainText -Force
     New-Object System.Management.Automation.PSCredential($keys[0], $sec) | Export-Clixml -Path $keyFile
     $keys = $null
@@ -190,7 +191,7 @@ if ($that) {
 Write-Host ""
 Write-Host "== Kiểm tra tài khoản ==" -ForegroundColor Cyan
 Write-Log "running check"
-Invoke-Py main.py check -c config.json
+Invoke-Py main.py check -c config.json | ForEach-Object { Write-Host $_; Write-Log "check| $_" }
 $rc = $LASTEXITCODE
 Write-Log "check exit $rc"
 if ($rc -ne 0) {
