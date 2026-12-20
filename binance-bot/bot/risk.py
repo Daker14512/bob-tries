@@ -29,7 +29,9 @@ class RiskManager:
         self.be_r = r.get("breakeven_at_r")            # move SL to entry after +X R
         self.max_daily_loss = r.get("max_daily_loss", 0.03)
         self.max_pos_pct = r.get("max_position_pct", 1.0)  # max notional / equity (x leverage on futures)
-        self.leverage = cfg.get("leverage", 1) if cfg.get("market") == "futures" else 1
+        self.futures = cfg.get("market") == "futures"
+        self.leverage = cfg.get("leverage", 1) if self.futures else 1
+        self.mmr = r.get("maintenance_margin", 0.005)   # Binance BTC/ETH small-position tier: 0.4-0.5%
 
     def open(self, side: int, price: float, atr: float, equity: float, when: str = "") -> Position | None:
         if not atr or atr <= 0 or equity <= 0:
@@ -42,7 +44,17 @@ class RiskManager:
             return None
         sl = price - side * dist
         tp = price + side * dist * self.tp_rr if self.tp_rr else None
-        return Position(side, price, qty, sl, tp, dist, when)
+        p = Position(side, price, qty, sl, tp, dist, when)
+        if self.futures and self.leverage > 1:
+            liq = self.liquidation_price(side, price)
+            p.extra["liq"] = liq
+            if (side == 1 and sl <= liq) or (side == -1 and sl >= liq):
+                return None   # the stop sits beyond the liquidation price: leverage too high for this stop
+        return p
+
+    def liquidation_price(self, side: int, entry: float) -> float:
+        """Approximate ISOLATED-margin liquidation price (margin = notional / leverage)."""
+        return entry * (1 - side * (1 / self.leverage - self.mmr))
 
     def trail(self, p: Position, close: float, atr: float) -> None:
         """Called once per closed bar: break-even and trailing stop only ever tighten the stop."""

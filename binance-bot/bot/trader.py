@@ -57,6 +57,9 @@ class Trader:
             self.ex = Binance(self.market, cfg.get("testnet", True), key, sec, cfg.get("base_url"))
             self.ex.sync_time()
             if self.market == "futures":
+                if self.ex.hedge_mode():
+                    raise SystemExit("Account is in Hedge Mode. Switch Futures to One-way Mode (Preferences) first.")
+                self.ex.set_margin_type(self.symbol, cfg.get("margin_type", "ISOLATED"))
                 self.ex.set_leverage(self.symbol, cfg.get("leverage", 1))
             self.data_base = None
         else:  # paper: real public prices, simulated fills
@@ -100,6 +103,7 @@ class Trader:
         eq = self.equity(price)
         pos = self.rm.open(side, price, atr, eq, datetime.now(timezone.utc).isoformat())
         if not pos:
+            log.warning("signal skipped: no valid size (or stop beyond liquidation price - lower the leverage)")
             return
         if self.mode == "live":
             qty = self.ex.round_qty(self.symbol, pos.qty)
@@ -152,12 +156,26 @@ class Trader:
         self.notify(f"CLOSE {self.symbol} @ {price:.4f} ({reason}) pnl≈{pnl:+.2f} R={pnl / (pos.risk_per_unit * pos.qty):+.2f} "
                     f"[{self.mode}]")
 
+    def _paper_funding(self, pos):
+        """Paper futures: charge/credit funding when a funding time passes while a position is open."""
+        now = time.time() * 1000
+        nxt = self.state.get("next_funding")
+        if nxt is None or now >= nxt:
+            rate = self.state.get("funding_rate", 0.0)   # rate announced for the funding time that just passed
+            if nxt is not None and pos:
+                cost = pos.side * rate * pos.qty * self.ex.price(self.symbol)
+                self.state["paper_equity"] -= cost
+                log.info("funding %.4f%% -> %+.4f", rate * 100, -cost)
+            info = self.ex.funding_info(self.symbol)
+            self.state["next_funding"], self.state["funding_rate"] = info["next"], info["rate"]
+
+
     def _place_exchange_stop(self, pos):
         if self.mode != "live" or self.market != "futures" or not self.cfg.get("exchange_stop", True):
             return
         try:
             r = self.ex.stop_market(self.symbol, "SELL" if pos.side == 1 else "BUY", pos.sl)
-            pos.extra["stop_id"] = r["orderId"]
+            pos.extra["stop_id"] = r["algoId"]
             pos.extra["stop_px"] = pos.sl
         except BinanceError as e:
             log.warning("exchange stop not placed (bot still watches the stop): %s", e)
@@ -166,7 +184,7 @@ class Trader:
         sid = pos.extra.pop("stop_id", None)
         if sid:
             try:
-                self.ex.cancel(self.symbol, sid)
+                self.ex.cancel_stop(self.symbol, sid)
             except BinanceError as e:
                 log.warning("cancel stop: %s", e)
 
@@ -181,6 +199,23 @@ class Trader:
         today = datetime.now(timezone.utc).date().isoformat()
         if self.state["day"] != today:
             self.state.update(day=today, day_equity=self.equity(price), blocked=False)
+
+        # 0) futures: did the exchange close our position (exchange stop, liquidation, manual)?
+        if self.mode == "live" and self.market == "futures":
+            amt = self.ex.futures_position(self.symbol)
+            if pos and amt == 0:
+                self._cancel_exchange_stop(pos)   # leftover stop if closed manually (error ignored if it fired)
+                self.state["pos"] = None
+                self.notify(f"Position {self.symbol} was closed on the exchange (stop / liquidation / manual) "
+                            f"near {price:.4f}")
+                pos = None
+            elif not pos and amt != 0:
+                log.warning("exchange shows a position of %s not opened by this bot - not trading until it is closed",
+                            amt)
+                self._save()
+                return
+        if self.mode == "paper" and self.market == "futures":
+            self._paper_funding(pos)
 
         # 1) stop / target on live price
         if pos:

@@ -8,8 +8,22 @@ from .risk import RiskManager
 from .strategies import build
 
 
-def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0, trade_from: int = 0) -> dict:
-    """trade_from: bars before this index are only indicator warm-up (no trading, not in the stats)."""
+def funding_per_bar(index: pd.DatetimeIndex, funding: pd.Series | None) -> np.ndarray:
+    """Sum of funding rates settled in (previous bar open, this bar open] -> charged at this bar's open
+    to a position that was held through that moment."""
+    out = np.zeros(len(index))
+    if funding is None or not len(index):
+        return out
+    f = funding[(funding.index > index[0]) & (funding.index <= index[-1])]
+    pos = index.searchsorted(f.index, side="left")   # first bar opening at/after the funding time
+    np.add.at(out, pos, f.to_numpy())
+    return out
+
+
+def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0, trade_from: int = 0,
+        funding: pd.Series | None = None) -> dict:
+    """trade_from: bars before this index are only indicator warm-up (no trading, not in the stats).
+    funding: futures funding-rate history (positive rate = longs pay shorts)."""
     data = build(df, cfg)
     rm = RiskManager(cfg)
     bt = cfg.get("backtest", {})
@@ -22,6 +36,7 @@ def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0, trade_from: i
     trades, curve = [], []
 
     o, h, l, c = (data[k].to_numpy() for k in ("open", "high", "low", "close"))
+    fund = funding_per_bar(data.index, funding) if cfg.get("market") == "futures" else np.zeros(len(data))
     sig, xl, xs, a = data.signal.to_numpy(), data.exit_long.to_numpy(), data.exit_short.to_numpy(), data.atr.to_numpy()
     idx = data.index
 
@@ -30,15 +45,22 @@ def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0, trade_from: i
         px = price * (1 - pos.side * slip)
         pnl = (px - pos.entry) * pos.qty * pos.side - fee * px * pos.qty
         equity += pnl
+        fpaid = pos.extra.get("funding", 0.0)
         trades.append({"open": pos.opened_at, "close": str(t), "side": "LONG" if pos.side == 1 else "SHORT",
-                       "entry": pos.entry, "exit": px, "qty": pos.qty, "pnl": pnl,
-                       "r": pnl / (pos.risk_per_unit * pos.qty), "reason": reason})
+                       "entry": pos.entry, "exit": px, "qty": pos.qty, "pnl": pnl - fpaid, "funding": -fpaid,
+                       "r": (pnl - fpaid) / (pos.risk_per_unit * pos.qty), "reason": reason})
         pos = None
 
     for i in range(trade_from, len(data)):
         t = idx[i]
         if t.date() != day:
             day, day_eq, blocked = t.date(), equity, False
+
+        # 0) funding settlement on a position held through the funding time
+        if pos and fund[i]:
+            cost = pos.side * fund[i] * pos.qty * o[i]
+            equity -= cost
+            pos.extra["funding"] = pos.extra.get("funding", 0.0) + cost
 
         # 1) fill the order decided at the previous close, at this bar's open
         if pending and pos is None and not blocked and not math.isnan(a[i - 1]):
@@ -50,7 +72,10 @@ def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0, trade_from: i
 
         # 2) stop-loss / take-profit inside this bar
         if pos:
-            if (pos.side == 1 and o[i] <= pos.sl) or (pos.side == -1 and o[i] >= pos.sl):
+            liq = pos.extra.get("liq")
+            if liq and ((pos.side == 1 and o[i] <= liq) or (pos.side == -1 and o[i] >= liq)):
+                close_pos(liq, "liquidated", t)       # gapped through stop AND liquidation price
+            elif (pos.side == 1 and o[i] <= pos.sl) or (pos.side == -1 and o[i] >= pos.sl):
                 close_pos(o[i], "sl-gap", t)          # gapped through the stop
             else:
                 hit = rm.hit(pos, h[i], l[i])
@@ -96,5 +121,8 @@ def stats(tr: pd.DataFrame, eq: pd.Series, start: float) -> dict:
         "return_pct": round((eq.iloc[-1] / start - 1) * 100, 2),
         "max_drawdown_pct": round(dd * 100, 2),
         "sharpe": round(sharpe, 2),
+        "longs/shorts": f"{(tr.side == 'LONG').sum()}/{(tr.side == 'SHORT').sum()}",
+        "pnl_long/short": f"{tr[tr.side == 'LONG'].pnl.sum():+.0f}/{tr[tr.side == 'SHORT'].pnl.sum():+.0f}",
+        "funding_paid": round(-tr["funding"].sum(), 2) if "funding" in tr else 0.0,
         "exits": tr.reason.value_counts().to_dict(),
     }

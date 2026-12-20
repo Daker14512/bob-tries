@@ -1,5 +1,6 @@
 import copy
 import json
+import math
 import os
 import sys
 import tempfile
@@ -86,6 +87,103 @@ class Optimize(unittest.TestCase):
         self.assertEqual((c["strategy"]["params"]["rsi_low"], c["strategy"]["params"]["rsi_high"]), (25, 75))
         self.assertEqual(c["risk"]["sl_atr"], 3.0)
         self.assertEqual(CFG["risk"]["sl_atr"], 1.5)   # original untouched
+
+
+class Futures(unittest.TestCase):
+    def test_funding_charged_to_longs_paid_to_shorts(self):
+        idx = pd.date_range("2024-01-01", periods=48, freq="1h", tz="UTC")
+        fund = pd.Series([0.001, 0.001], index=pd.to_datetime(["2024-01-01 08:00:00.005", "2024-01-01 16:00:00"], utc=True, format="ISO8601"))
+        f = backtest.funding_per_bar(idx, fund.set_axis(fund.index.floor("s")))
+        self.assertEqual(f[8], 0.001)
+        self.assertEqual(f[16], 0.001)
+        self.assertEqual(f.sum(), 0.002)
+
+    def test_funding_changes_results(self):
+        c = {**copy.deepcopy(CFG), "market": "futures"}
+        c["strategy"]["name"] = "donchian"
+        df = synthetic(3000)
+        rate = pd.Series(0.001, index=pd.date_range(df.index[0], df.index[-1], freq="8h"))
+        a = backtest.run(df, c)["stats"]
+        b = backtest.run(df, c, funding=rate)["stats"]
+        self.assertEqual(a["funding_paid"], 0)
+        self.assertNotEqual(b["funding_paid"], 0)
+        self.assertNotEqual(a["final_equity"], b["final_equity"])
+
+    def test_stop_beyond_liquidation_is_refused(self):
+        c = {**copy.deepcopy(CFG), "market": "futures", "leverage": 20}
+        rm = RiskManager(c)
+        self.assertIsNone(rm.open(1, 100.0, 4.0, 10_000))     # stop 6% away, liquidation ~4.5% away
+        p = rm.open(1, 100.0, 1.0, 10_000)                     # stop 1.5% away: ok
+        self.assertLess(p.extra["liq"], p.sl)
+        self.assertAlmostEqual(RiskManager(c).liquidation_price(-1, 100.0), 100 * (1 + 1 / 20 - 0.005))
+
+
+class FakeFuturesEx:
+    """Live futures exchange double: records orders, lets the test close the position 'on the exchange'."""
+    def __init__(self, df):
+        self.df, self.i, self.amt, self.orders, self.stops = df, 300, 0.0, [], {}
+
+    def klines(self, *a, **k):
+        return FakeEx.klines(self, *a, **k)
+
+    def price(self, _):
+        return float(self.df.close.iloc[self.i])
+
+    def futures_equity(self, _):
+        return 1000.0
+
+    def filters(self, _):
+        return {"step": 0.001, "min_qty": 0.001, "min_notional": 5, "base": "BTC", "quote": "USDT", "max_qty": 1e9}
+
+    def round_qty(self, _, q):
+        return round(math.floor(q / 0.001 + 1e-9) * 0.001, 3)
+
+    def futures_position(self, _):
+        return self.amt
+
+    def market_order(self, sym, side, qty, reduce_only=False):
+        self.orders.append((side, qty, reduce_only))
+        self.amt = round(self.amt + (qty if side == "BUY" else -qty), 8)   # exchange reports exact decimals
+        return {"avgPrice": str(self.price(sym)), "executedQty": str(qty)}
+
+    def stop_market(self, sym, side, px):
+        self.stops[len(self.stops) + 1] = px
+        return {"algoId": len(self.stops)}
+
+    def cancel_stop(self, sym, algo_id):
+        self.stops.pop(algo_id, None)
+
+
+class LiveFutures(unittest.TestCase):
+    def test_shorts_and_detects_exchange_close(self):
+        from bot.trader import Trader
+        with tempfile.TemporaryDirectory() as d:
+            c = {**copy.deepcopy(CFG), "market": "futures", "leverage": 3}
+            c["strategy"]["name"] = "donchian"
+            c["state_file"] = os.path.join(d, "s.json")
+            t = Trader(c, "paper")           # build in paper mode, then switch to live with the fake exchange
+            t.mode, t.ex = "live", FakeFuturesEx(synthetic(1500))
+            sides = set()
+            for _ in range(1000):
+                t.step()
+                if t.state["pos"]:
+                    sides.add(t.state["pos"].side)
+                    self.assertIn("stop_id", t.state["pos"].extra)
+                t.ex.i += 1
+            self.assertEqual(sides, {1, -1})
+            self.assertTrue(any(o[2] for o in t.ex.orders))          # closes are reduce-only
+            # simulate the exchange stop firing
+            while t.ex.i < 1490:
+                t.step()
+                if t.state["pos"]:
+                    break
+                t.ex.i += 1
+            self.assertIsNotNone(t.state["pos"])
+            old_stop = t.state["pos"].extra["stop_id"]
+            t.ex.amt = 0.0                     # exchange stop fired
+            t.step()                           # same candle -> no new signal this step
+            self.assertIsNone(t.state["pos"])
+            self.assertNotIn(old_stop, t.ex.stops)   # leftover exchange stop cancelled
 
 
 class FakeEx:

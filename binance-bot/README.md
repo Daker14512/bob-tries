@@ -53,6 +53,25 @@ Bảng kết quả cho thấy từng đoạn, so sánh với tham số mặc đ�
 
 Lưới tham số nằm trong `bot/optimize.py` (`GRIDS`) và có thể sửa.
 
+## 1c. Futures (Long + Short)
+
+```bash
+cp config.futures.example.json config.json      # market=futures, leverage 3, ISOLATED, phí 0.05%
+python main.py download -c config.json --days 1460
+python main.py compare  -c config.json
+```
+
+- `download` với Futures tải thêm **lịch sử funding** (`data/<SYMBOL>_funding.csv`). Backtest trừ/cộng funding mỗi lần chốt (thường 8h/lần): funding dương thì Long trả, Short nhận.
+- Nếu API Binance bị chặn theo khu vực (lỗi 451), bot tự chuyển sang kho dữ liệu chính thức `data.binance.vision` (hoặc dùng `--source archive`).
+- **Đòn bẩy không làm tăng rủi ro mỗi lệnh**: khối lượng vẫn tính theo `risk_per_trade`. Đòn bẩy chỉ giảm ký quỹ. Nhưng đòn bẩy cao kéo giá thanh lý lại gần: bot **từ chối vào lệnh** nếu stop-loss nằm sau giá thanh lý (ước tính theo ISOLATED + `maintenance_margin`). Backtest cũng mô phỏng thanh lý khi giá nhảy gap qua cả stop.
+- Kết quả backtest có thêm: số lệnh Long/Short, lời/lỗ riêng từng chiều, tổng funding đã trả.
+
+Khi chạy live Futures, bot:
+- yêu cầu tài khoản ở **One-way Mode** (không phải Hedge Mode), đặt margin type (`margin_type`, mặc định ISOLATED) và đòn bẩy;
+- đặt **stop trên sàn** qua Algo Order API (`POST /fapi/v1/algoOrder`, loại `STOP_MARKET`, `closePosition`), dời stop khi trailing/break-even;
+- mỗi vòng kiểm tra vị thế thật trên sàn: nếu sàn đã đóng lệnh (stop chạy, bị thanh lý, bạn tự đóng) thì bot cập nhật trạng thái; nếu thấy vị thế không phải do bot mở thì bot dừng vào lệnh mới cho đến khi vị thế đó được đóng;
+- chế độ `paper` với Futures có tính funding theo tỉ lệ thật của sàn.
+
 ## 2. Paper trading (giá thật, không đặt lệnh)
 
 ```bash
@@ -80,6 +99,8 @@ Bot nên chạy trên VPS 24/7 (vd. dùng `tmux`, `systemd` hoặc `pm2`).
 |---|---|
 | `symbol`, `interval` | Cặp và khung nến, vd. `BTCUSDT`, `15m`, `1h`, `4h` |
 | `market` | `spot` (chỉ mua/Long) hoặc `futures` (Long + Short) |
+| `margin_type` | Futures: `ISOLATED` (khuyên dùng) hoặc `CROSSED` |
+| `risk.maintenance_margin` | Tỉ lệ ký quỹ duy trì dùng để ước tính giá thanh lý (BTC/ETH vị thế nhỏ ≈ 0.4–0.5%) |
 | `leverage` | Đòn bẩy Futures. Đòn bẩy **không** làm tăng rủi ro mỗi lệnh (đã tính bằng `risk_per_trade`), chỉ giảm ký quỹ |
 | `strategy.name` | `ema_cross`, `rsi_bollinger`, `donchian`, `macd_trend`, `regime` |
 | `strategy.params` | Tham số của chiến lược (chiến lược nào bỏ qua tham số không dùng) |

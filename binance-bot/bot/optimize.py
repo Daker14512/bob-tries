@@ -76,22 +76,23 @@ def score(st: dict, min_trades: int) -> float:
 
 
 # ---- worker process (data passed once, not per task) ----
-_DF = None
+_DF = _FUND = None
 
 
-def _init(df):
-    global _DF
-    _DF = df
+def _init(df, funding):
+    global _DF, _FUND
+    _DF, _FUND = df, funding
 
 
 def _eval(job):
     cfg, a, b, warm, min_trades = job
-    st = backtest.run(_DF.iloc[a:b], cfg, 1000.0, trade_from=warm)["stats"]
+    st = backtest.run(_DF.iloc[a:b], cfg, 1000.0, trade_from=warm, funding=_FUND)["stats"]
     return score(st, min_trades), st
 
 
 def walk_forward(df: pd.DataFrame, cfg: dict, strategy: str, train_bars: int, test_bars: int,
-                 warmup: int = 300, min_trades: int = 10, workers: int | None = None, log=print) -> dict:
+                 warmup: int = 300, min_trades: int = 10, workers: int | None = None, log=print,
+                 funding: pd.Series | None = None) -> dict:
     grid = combos(strategy)
     folds = []
     ts = warmup + train_bars
@@ -104,7 +105,7 @@ def walk_forward(df: pd.DataFrame, cfg: dict, strategy: str, train_bars: int, te
 
     equity, base_equity = 1000.0, 1000.0
     rows, oos_curves, base_curves, oos_trades, base_trades, picks = [], [], [], [], [], []
-    with ProcessPoolExecutor(workers or os.cpu_count(), initializer=_init, initargs=(df,)) as ex:
+    with ProcessPoolExecutor(workers or os.cpu_count(), initializer=_init, initargs=(df, funding)) as ex:
         for ts in folds:
             te = min(ts + test_bars, len(df))
             jobs = [(apply(cfg, strategy, p), ts - train_bars - warmup, ts, warmup, min_trades) for p in grid]
@@ -115,8 +116,10 @@ def walk_forward(df: pd.DataFrame, cfg: dict, strategy: str, train_bars: int, te
                 continue
             params = grid[best]
             picks.append(params)
-            test = backtest.run(df.iloc[ts - warmup:te], apply(cfg, strategy, params), equity, trade_from=warmup)
-            base = backtest.run(df.iloc[ts - warmup:te], apply(cfg, strategy, {}), base_equity, trade_from=warmup)
+            test = backtest.run(df.iloc[ts - warmup:te], apply(cfg, strategy, params), equity, trade_from=warmup,
+                                funding=funding)
+            base = backtest.run(df.iloc[ts - warmup:te], apply(cfg, strategy, {}), base_equity, trade_from=warmup,
+                                funding=funding)
             equity, base_equity = float(test["equity"].iloc[-1]), float(base["equity"].iloc[-1])
             oos_curves.append(test["equity"]); base_curves.append(base["equity"]); oos_trades.append(test["trades"])
             base_trades.append(base["trades"])
