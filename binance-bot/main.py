@@ -102,9 +102,77 @@ def run_optimize(cfg, df, a, funding=None):
         print(pd.DataFrame(summary).set_index("strategy").to_string())
 
 
+def fetch(cfg, days, source="auto"):
+    """Download candles (+ funding for futures) for cfg's symbol/interval; archive fallback."""
+    os.makedirs("data", exist_ok=True)
+    market = cfg.get("market", "spot")
+    try:
+        if source == "archive":
+            raise BinanceError("archive requested")
+        df = download(cfg["symbol"], cfg["interval"], days, market)
+        fund = download_funding(cfg["symbol"], days) if market == "futures" else None
+    except BinanceError as e:
+        print(f"{cfg['symbol']}: API unavailable ({str(e)[:60]}...) -> data.binance.vision archive")
+        df = download_archive(cfg["symbol"], cfg["interval"], days, market)
+        fund = download_funding_archive(cfg["symbol"], days) if market == "futures" else None
+    df.to_csv(data_path(cfg))
+    print(f"saved {len(df)} candles {df.index[0]} .. {df.index[-1]} -> {data_path(cfg)}")
+    if fund is not None:
+        fund.to_csv(funding_path(cfg))
+        print(f"saved {len(fund)} funding rates (mean {fund.mean() * 100:.4f}% / 8h) -> {funding_path(cfg)}")
+
+
+def run_multi(cfg, a):
+    """Walk-forward the same strategies on many symbols: an edge that only works on one coin is probably luck."""
+    from bot import optimize
+    symbols = (a.symbols or "BTCUSDT,ETHUSDT").split(",")
+    names = list(optimize.GRIDS) if a.strategy in (None, "all") else a.strategy.split(",")
+    bars_per_day = 86_400_000 / INTERVAL_MS[cfg["interval"]]
+    rows = []
+    for sym in symbols:
+        c = copy.deepcopy(cfg)
+        c["symbol"] = sym
+        if not os.path.exists(data_path(c)):
+            fetch(c, a.days, a.source)
+        df, fund = load_csv(data_path(c)), get_funding(c)
+        for name in names:
+            try:
+                r = optimize.walk_forward(df, c, name, int(a.train_days * bars_per_day),
+                                          int(a.test_days * bars_per_day), min_trades=a.min_trades,
+                                          funding=fund, log=lambda *_: None)
+            except (ValueError, KeyError) as e:
+                print(f"{sym} {name}: skipped ({e})")
+                continue
+            o = r["oos"]
+            rows.append({"symbol": sym, "strategy": name, "oos_ret%": o["return_pct"], "oos_dd%": o["max_drawdown_pct"],
+                         "pf": o.get("profit_factor", 0), "trades": o["trades"],
+                         "pnl L/S": o.get("pnl_long/short", ""), "default_ret%": r["default_oos"]["return_pct"],
+                         "buy_hold%": r["buy_hold_pct"], "oos_from": str(r["folds"].test_from.iloc[0])})
+            print(f"{sym:10} {name:14} oos {o['return_pct']:+7.2f}%  dd {o['max_drawdown_pct']:7.2f}%  "
+                  f"trades {o['trades']:4}  L/S {o.get('pnl_long/short', '')}", flush=True)
+    t = pd.DataFrame(rows)
+    pd.set_option("display.width", 250)
+    print("\n=== per symbol (out-of-sample) ===")
+    print(t.to_string(index=False))
+    g = t.groupby("strategy")
+    agg = pd.DataFrame({
+        "symbols": g.size(),
+        "profitable": g["oos_ret%"].apply(lambda x: f"{(x > 0).sum()}/{len(x)}"),
+        "median_ret%": g["oos_ret%"].median().round(2),
+        "mean_ret%": g["oos_ret%"].mean().round(2),
+        "worst_ret%": g["oos_ret%"].min().round(2),
+        "median_dd%": g["oos_dd%"].median().round(2),
+        "beat_default": g.apply(lambda x: f"{(x['oos_ret%'] > x['default_ret%']).sum()}/{len(x)}", include_groups=False),
+    }).sort_values("median_ret%", ascending=False)
+    print("\n=== summary across symbols ===")
+    print(agg.to_string())
+    if a.trades_out:
+        t.to_csv(a.trades_out, index=False)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["download", "backtest", "compare", "optimize", "paper", "live"])
+    ap.add_argument("cmd", choices=["download", "backtest", "compare", "optimize", "multi", "paper", "live"])
     ap.add_argument("-c", "--config", default="config.json")
     ap.add_argument("--csv")
     ap.add_argument("--synthetic", action="store_true", help="use generated prices (offline test)")
@@ -117,6 +185,7 @@ def main():
     ap.add_argument("--train-days", type=int, default=730)
     ap.add_argument("--test-days", type=int, default=180)
     ap.add_argument("--min-trades", type=int, default=10, help="optimize: min trades in a train window")
+    ap.add_argument("--symbols", help="multi: comma-separated symbols, e.g. BTCUSDT,ETHUSDT,SOLUSDT")
     ap.add_argument("--save", help="optimize: write a config with the latest fold's best parameters here")
     a = ap.parse_args()
 
@@ -126,22 +195,7 @@ def main():
         cfg = json.load(f)
 
     if a.cmd == "download":
-        os.makedirs("data", exist_ok=True)
-        market = cfg.get("market", "spot")
-        try:
-            if a.source == "archive":
-                raise BinanceError("archive requested")
-            df = download(cfg["symbol"], cfg["interval"], a.days, market)
-            fund = download_funding(cfg["symbol"], a.days) if market == "futures" else None
-        except BinanceError as e:
-            print(f"API unavailable ({str(e)[:80]}...) -> using data.binance.vision archive")
-            df = download_archive(cfg["symbol"], cfg["interval"], a.days, market)
-            fund = download_funding_archive(cfg["symbol"], a.days) if market == "futures" else None
-        df.to_csv(data_path(cfg))
-        print(f"saved {len(df)} candles {df.index[0]} .. {df.index[-1]} -> {data_path(cfg)}")
-        if fund is not None:
-            fund.to_csv(funding_path(cfg))
-            print(f"saved {len(fund)} funding rates (mean {fund.mean() * 100:.4f}% / 8h) -> {funding_path(cfg)}")
+        fetch(cfg, a.days, a.source)
     elif a.cmd == "backtest":
         res = backtest.run(get_data(cfg, a), cfg, a.equity, funding=get_funding(cfg))
         print_stats(f"{cfg['symbol']} {cfg['interval']} {cfg['strategy']['name']}", res["stats"])
@@ -156,6 +210,8 @@ def main():
             st = backtest.run(df, c, a.equity, funding=fund)["stats"]
             rows.append({"strategy": name, **{k: v for k, v in st.items() if k not in ("exits", "avg_r", "sharpe")}})
         print(pd.DataFrame(rows).set_index("strategy").to_string())
+    elif a.cmd == "multi":
+        run_multi(cfg, a)
     elif a.cmd == "optimize":
         run_optimize(cfg, get_data(cfg, a), a, get_funding(cfg))
     else:
