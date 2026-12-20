@@ -153,7 +153,7 @@ class Trader:
         if self.mode == "paper":
             self.state["paper_equity"] += pnl   # entry fee was already taken when the trade opened
         self.state["pos"] = None
-        self.notify(f"CLOSE {self.symbol} @ {price:.4f} ({reason}) pnl≈{pnl:+.2f} R={pnl / (pos.risk_per_unit * pos.qty):+.2f} "
+        self.notify(f"CLOSE {self.symbol} @ {price:.4f} ({reason}) pnl~{pnl:+.2f} R={pnl / (pos.risk_per_unit * pos.qty):+.2f} "
                     f"[{self.mode}]")
 
     def _paper_funding(self, pos):

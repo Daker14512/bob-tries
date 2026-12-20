@@ -115,6 +115,21 @@ Nếu Binance đổi URL testnet, ghi đè bằng `"base_url"` trong config.
 
 Bot nên chạy trên VPS 24/7 (vd. dùng `tmux`, `systemd` hoặc `pm2`).
 
+## 3b. Windows: nhấp đúp để chạy, đóng cửa sổ để dừng
+
+1. Cài **Python 3.10+** từ https://www.python.org/downloads/ (khi cài, tích **Add python.exe to PATH**).
+2. Giải nén thư mục `binance-bot`, **nhấp đúp `chay-bot.bat`**.
+   - Lần đầu: script tạo `config.json` và mở Notepad. Sửa `symbol`, `testnet` (`false` = tiền thật), `risk_per_trade`, `leverage`, lưu lại rồi nhấp đúp `chay-bot.bat` lần nữa.
+   - Script tự cài thư viện, hỏi **API Key / API Secret** (chỉ lần đầu). Key được lưu trong `api-keys.xml`, **mã hóa bằng Windows**: chỉ tài khoản Windows của bạn trên máy này đọc được. Nếu ai đó copy file này sang máy khác thì cũng không đọc được.
+   - Với tiền thật: lần đầu phải gõ `YES` để xác nhận.
+3. Mỗi lần mở, bot chạy `check` trước (không đặt lệnh). Nếu có dòng `FAIL` thì bot không chạy.
+4. **Đóng cửa sổ = dừng bot.** Vị thế đang mở **không** bị đóng: stop trên sàn (Futures) vẫn bảo vệ. Mở lại thì bot tiếp tục quản lý lệnh đó.
+5. Đổi key: chạy `chay-bot.bat -DoiKey`, hoặc xóa `api-keys.xml`.
+
+Máy tắt, ngủ (sleep) hoặc mất mạng thì bot cũng dừng. Nên tắt chế độ Sleep trong Windows khi chạy bot.
+
+Muốn chạy từ PowerShell đang mở sẵn: `cd` vào thư mục rồi gõ `powershell -ExecutionPolicy Bypass -File .\run.ps1`.
+
 ## 4. Chạy tài khoản thật — từng bước
 
 > Chỉ dùng số tiền bạn chấp nhận mất hết. Phần đặt lệnh thật đã được test với sàn giả lập, nhưng **lần đầu chạy với Binance thật hãy dùng vốn nhỏ và theo dõi sát**.
@@ -206,5 +221,7 @@ bot/optimize.py     tối ưu walk-forward (chạy song song nhiều nhân CPU)
 bot/exchange.py     client REST Binance (ký HMAC), làm tròn theo LOT_SIZE / MIN_NOTIONAL
 bot/trader.py       vòng lặp paper / live
 main.py             dòng lệnh
+chay-bot.bat        Windows: nhấp đúp để chạy (gọi run.ps1)
+run.ps1             Windows: kiểm tra Python, cài thư viện, lưu key mã hóa, check, chạy live
 tests/              test (python -m unittest discover tests)
 ```

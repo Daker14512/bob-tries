@@ -216,13 +216,34 @@ class Check(unittest.TestCase):
         ex = FakeFuturesEx(synthetic(1500))
         ex.i, ex._time_offset, ex.sync_time, ex.hedge_mode = 1400, 0, (lambda: None), (lambda: False)
         ex.test_order = lambda *a: {}
-        ex.api_permissions = lambda: {"enableWithdrawals": True, "ipRestrict": False, "enableFutures": True}
+        ex.api_permissions = lambda: {"enableWithdrawals": True, "ipRestrict": True, "enableFutures": True}
         c = {**copy.deepcopy(CFG), "market": "futures", "leverage": 3, "testnet": False}
         with unittest.mock.patch.dict(os.environ, {"BINANCE_API_KEY": "k", "BINANCE_API_SECRET": "s"}):
             with unittest.mock.patch("bot.exchange.Binance", return_value=ex):
                 with self.assertRaises(SystemExit) as e:
                     main.run_check(c)
         self.assertEqual(e.exception.code, 1)
+
+
+class CheckOwnPosition(unittest.TestCase):
+    def test_restart_with_bots_own_position_passes_foreign_fails(self):
+        import main
+        with tempfile.TemporaryDirectory() as d:
+            sf = os.path.join(d, "s.json")
+            c = {**copy.deepcopy(CFG), "market": "futures", "leverage": 3, "testnet": True, "state_file": sf}
+            codes = []
+            for state_side, amt in ((-1, -0.05), (1, -0.05)):
+                json.dump({"pos": {"side": state_side}}, open(sf, "w"))
+                ex = FakeFuturesEx(synthetic(1500))
+                ex.i, ex._time_offset, ex.sync_time, ex.hedge_mode = 1400, 0, (lambda: None), (lambda: False)
+                ex.test_order = lambda *a: {}
+                ex.amt = amt
+                with unittest.mock.patch.dict(os.environ, {"BINANCE_API_KEY": "k", "BINANCE_API_SECRET": "s"}):
+                    with unittest.mock.patch("bot.exchange.Binance", return_value=ex):
+                        with self.assertRaises(SystemExit) as e:
+                            main.run_check(c)
+                codes.append(e.exception.code)
+            self.assertEqual(codes, [0, 1])
 
 
 class FakeEx:

@@ -135,6 +135,9 @@ def run_check(cfg):
         ok &= bool(good)
         print(("  OK    " if good else "  FAIL  ") + msg)
 
+    def warn(good, msg):
+        print(("  OK    " if good else "  WARN  ") + msg)
+
     key, sec = os.getenv("BINANCE_API_KEY", ""), os.getenv("BINANCE_API_SECRET", "")
     market, sym, testnet = cfg.get("market", "spot"), cfg["symbol"], cfg.get("testnet", True)
     print(f"{sym} {cfg['interval']} {market} {'TESTNET' if testnet else 'REAL ACCOUNT'} "
@@ -152,7 +155,7 @@ def run_check(cfg):
             try:
                 p = ex.api_permissions()
                 res(not p.get("enableWithdrawals"), "API key cannot withdraw (should be OFF)")
-                res(p.get("ipRestrict"), "API key restricted to your IP (recommended)")
+                warn(p.get("ipRestrict"), "API key restricted to your IP (recommended if your IP is fixed)")
                 if market == "futures":
                     res(p.get("enableFutures"), "API key has Futures permission")
                 else:
@@ -164,7 +167,15 @@ def run_check(cfg):
             res(not ex.hedge_mode(), "Futures account in One-way Mode")
             eq = ex.futures_equity(f["quote"])
             amt = ex.futures_position(sym)
-            res(amt == 0, f"no open {sym} position (found {amt})")
+            state_file = cfg.get("state_file", f"state_live_{sym}.json")
+            own = None
+            if os.path.exists(state_file):
+                with open(state_file, encoding="utf-8") as fh:
+                    own = json.load(fh).get("pos")
+            if amt and own and (amt > 0) == (own["side"] == 1):
+                res(True, f"open {sym} position {amt} is the bot's own trade (it will keep managing it)")
+            else:
+                res(amt == 0, f"no {sym} position opened outside the bot (found {amt})")
         else:
             eq = ex.balance(f["quote"]) + ex.balance(f["base"]) * price
         res(eq > 0, f"equity {eq:.2f} {f['quote']}")
@@ -262,8 +273,8 @@ def main():
     a = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
-                        handlers=[logging.StreamHandler(), logging.FileHandler("bot.log")])
-    with open(a.config) as f:
+                        handlers=[logging.StreamHandler(), logging.FileHandler("bot.log", encoding="utf-8")])
+    with open(a.config, encoding="utf-8") as f:
         cfg = json.load(f)
 
     if a.cmd == "download":
