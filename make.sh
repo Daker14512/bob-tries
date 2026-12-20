@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build one episode, both formats:  sh make.sh ep001   → episodes/ep001/out/{ep001_short.mp4, ep001_long.mp4, thumb.jpg, ep001_long.srt}
+# Maple Corner — build one episode, both formats:  sh make.sh ep001   → episodes/ep001/out/{ep001_short.mp4, ep001_long.mp4, thumb.jpg, ep001_long.srt}
 set -e
 EP=${1:?usage: sh make.sh <episode id>}
 HERE=$(cd "$(dirname "$0")" && pwd); LIB=${LIB:-$HOME/lemo-opuscar}; export LIB

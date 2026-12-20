@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time setup in a fresh container: render/voice library + its deps + sample packs.  sh bootstrap.sh
+# One-time setup in a fresh container: render/voice library + its deps + voice model + 3 sample packs.  sh bootstrap.sh
 set -e
 LIB=${LIB:-$HOME/lemo-opuscar}
 PIN=439b98af08b04400f8fd8a8dd19cd773c0c96532   # tested library commit; bump only after a test build
@@ -10,5 +10,5 @@ if [ ! -d "$LIB/.git" ]; then
 fi
 export LEMO_OPUSCAR_HOME="$LIB"
 sh "$LIB/plugin/skills/lemo-opuscar/scripts/setup.sh" deps voice
-(cd "$LIB" && for p in freepats vsco2ce; do [ -d core/audio/instruments/$p ] || sh tools/fetch.sh instruments $p; done)
+(cd "$LIB" && for p in freepats vsco2ce vcsl; do [ -d core/audio/instruments/$p ] || sh tools/fetch.sh instruments $p; done)
 echo "LIB=$LIB ready"

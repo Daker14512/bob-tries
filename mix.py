@@ -1,10 +1,11 @@
-"""Bob Tries — mix for one episode and format: .venv/bin/python mix.py <ep> <long|short>  (run with the library's venv)
+"""Maple Corner — mix for one episode and format: .venv/bin/python mix.py <ep> <long|short>  (run with the library's venv)
 Reads episodes/<ep>/events_<fmt>.json and episodes/<ep>/voice/*.wav → episodes/<ep>/out/mix_<fmt>.wav
-Score: a light comic pizzicato + marimba loop in D (112 bpm) that ducks under every line; foley follows the picture events."""
+Score (Memphis Diorama §7): one warm piece in F, 96 bpm — upright piano, marimba, a bowed-vibraphone pad, soft pizzicato bass —
+that only thins out, never stops; foley is small things (birds, the fountain, steps) kept under the music."""
 import json, os, sys
 import numpy as np, soundfile as sf
 from scipy.signal import resample_poly
-LIB = os.environ.get('LIB', os.path.expanduser('~/lemo-opuscar')); sys.path.insert(0, LIB)
+LIB = os.environ.get('LIB', '/home/user/lemo-opuscar-main'); sys.path.insert(0, LIB)
 from core.audio import sampler as S
 from core.audio.sfx import SR, bp, lp, add, compress, limit, click, whoosh, pop, thump, step, noise, norm, t_
 
@@ -16,36 +17,38 @@ END = at('end')[0]['t']; S.seed(7); rng = np.random.default_rng(3)
 E = []
 def n(t, i, p, d, v, pan=0, **k):
     if 0 <= t < DUR: E.append(dict(t=t, inst=i, pitch=p, dur=d, vel=v, pan=pan, **k))
-# —— the loop: bass on 1 and 3, marimba off-beats, a kalimba tag every 4 bars; stops for the panic, back for the ending ——
-B = 60 / 112; PROG = [['D2', 'A2'], ['G2', 'D3'], ['A2', 'E3'], ['D2', 'A2']]; CH = [['F#4', 'A4', 'D5'], ['G4', 'B4', 'D5'], ['E4', 'A4', 'C#5'], ['F#4', 'A4', 'D5']]
-panic = [(e['t'], e['t1']) for e in at('panic', 'smoke')]
+# —— the piece: piano chords on 1 and 3, marimba off-beats, pad underneath; during a panic only a soft marimba tremolo ——
+B = 60 / 96; PROG = [['F2', 'C3'], ['D2', 'A2'], ['A#1', 'F2'], ['C2', 'G2']]
+CH = [['F4', 'A4', 'C5'], ['D4', 'F4', 'A4'], ['A#3', 'D4', 'F4'], ['C4', 'E4', 'G4']]
+panic = [(e['t'], e['t1']) for e in at('panic')]
 quiet = lambda t: any(a - .2 <= t < b for a, b in panic)
-t, bar = .2, 0
-while t < END:
+t, bar = 1.2, 0
+while t < END + 2 * B:
     k = bar % 4
+    if not quiet(t): [n(t, 'vibraphone_bowed', p, 4 * B, .16, (i - 1) * .3) for i, p in enumerate(CH[k])]
     for q in range(4):
         tt = t + q * B
-        if tt >= END or quiet(tt): continue
-        if q in (0, 2): n(tt, 'contrabass_pizz', PROG[k][q // 2], B, .5, -.2)
-        n(tt + B / 2, 'marimba', CH[k][q % 3], B / 2, .24, .25)
-    if bar % 4 == 3 and not quiet(t): [n(t + 2 * B + i * B / 2, 'kalimba', p, B, .3, .1) for i, p in enumerate(['A5', 'F#5', 'D5', 'E5'])]
+        if quiet(tt): continue
+        if q in (0, 2): n(tt, 'contrabass_pizz', PROG[k][q // 2], B, .38, -.2); [n(tt + i * .02, 'upright', p, B * 1.6, .2, -.1) for i, p in enumerate(CH[k])]
+        n(tt + B / 2, 'marimba', CH[k][(q + bar) % 3].replace('4', '5').replace('3', '4'), B / 2, .17, .3)
     t += 4 * B; bar += 1
-for a, b in panic:   # tension: a fast tremolo of pizzicato on one note, rising
+for a, b in panic:
     tt = a
-    while tt < b: n(tt, 'contrabass_pizz', ['D3', 'D#3', 'E3', 'F3'][int((tt - a) / 1.2) % 4], .12, .42, 0); tt += B / 4
+    while tt < b: n(tt, 'marimba', ['C5', 'C#5', 'D5'][int((tt - a) / .9) % 3], .1, .25, 0); tt += B / 4
 # —— hits on the picture ——
 for e in at('cheer'): [n(e['t'] + i * .07, 'kalimba', p, .5, .36, .2) for i, p in enumerate(['D5', 'F#5', 'A5', 'D6'])]
-for e in at('sym'): n(e['t'], 'glockenspiel', 'A6', .4, .22, .3)
-for e in at('word'): n(e['t'], 'glockenspiel', 'D6', .5, .3); n(e['t'], 'contrabass_pizz', 'D2', .4, .5)
-for e in at('slap'): [n(e['t'] + .3 + i * .45, 'contrabass_pizz', p, .5, .5) for i, p in enumerate(['A2', 'G#2', 'G2', 'F#2'])]   # the sad trombone, plucked
-for e in at('end'): [n(e['t'] + .2 + i * .12, 'kalimba', p, .7, .34) for i, p in enumerate(['D5', 'E5', 'F#5', 'A5', 'D6'])]; [n(e['t'] + .8, 'vibraphone', p, 3, .3) for p in ['D4', 'F#4', 'A4', 'D5']]
+for e in at('sym'): n(e['t'], 'glockenspiel', 'A6', .4, .2, .3)
+for e in at('shrug'): n(e['t'], 'vibraphone', 'C5', .6, .22); n(e['t'] + .18, 'vibraphone', 'A#4', .8, .2)
+for e in at('slap'): [n(e['t'] + .3 + i * .35, 'upright', p, .5, .32) for i, p in enumerate(['C4', 'B3', 'A#3', 'A3'])]   # sad steps down
+for e in at('squash'): [n(e['t'] + .4 + i * .06, 'harp', p, .8, .3, .2) for i, p in enumerate(['F4', 'A4', 'C5', 'F5', 'A5'])]   # §7: thump, spring, rising harp
+for e in at('end'): [n(e['t'] + .2 + i * .14, 'glockenspiel', p, .9, .25) for i, p in enumerate(['C6', 'A5', 'F5', 'C6'])]; [n(e['t'] + .8, 'vibraphone', p, 3.5, .28) for p in ['F3', 'C4', 'A4', 'F5']]
 music = S.room(S.render(E, dur=DUR), size=.35, mix=.15)
 # —— foley ——
 fx = np.zeros((N, 2))
 def env(m, a, r): tt = np.arange(m) / SR; return np.minimum(1, tt / max(a, 1e-4)) * np.exp(-np.maximum(0, tt - a) / max(r, 1e-4))
 for e in at('steps'):
     tt = e['t']
-    while tt < e['t1']: add(fx, step(.5), tt, .5, rng.uniform(-.2, .2)); tt += 1 / 3.5
+    while tt < e['t1']: add(fx, step(.4), tt, .3, rng.uniform(-.2, .2)); tt += 1 / 3
 for e in at('boing'):
     m = int(.45 * SR); tt = np.arange(m) / SR; add(fx, norm(np.sin(2 * np.pi * np.cumsum(180 + 500 * tt / .45 + 60 * np.sin(2 * np.pi * 18 * tt)) / SR) * env(m, .005, .18), .5), e['t'] + .15, .5)
 for e in at('pop', 'reach'): add(fx, pop(.6), e['t'], .35 if e['type'] == 'pop' else .15, rng.uniform(-.3, .3))
@@ -64,6 +67,14 @@ for e in at('splash'): z = lp(noise(.6), 2500); add(fx, norm(z * env(len(z), .01
 for e in at('zap'):
     m = int(.7 * SR); cr = np.zeros(m); idx = rng.integers(0, m, 160); cr[idx] = rng.uniform(-1, 1, 160); add(fx, norm(bp(cr, 1500, 8000) * env(m, .005, .25), .8), e['t'], .5)
 for e in at('slap'): add(fx, thump(.6, 90), e['t'] + .35, .5)
+for e in at('squash'): add(fx, thump(.7, 70), e['t'] + .38, .5)
+for e in at('steps'): pass
+# room: the fountain under everything, a bird now and then
+add(fx, norm(lp(noise(DUR), 3000) * .5, .06), 0, .05)
+for tb in np.arange(3.0, DUR - 1, 6.3):
+    for k in range(int(rng.integers(2, 4))):
+        m = int(.09 * SR); tt = np.arange(m) / SR; f = 2600 + 900 * np.sin(np.pi * tt / .09) + rng.uniform(-200, 200)
+        add(fx, norm(np.sin(2 * np.pi * np.cumsum(np.full(m, f)) / SR) * env(m, .01, .04), .12), tb + rng.uniform(0, 1.5) + k * .13, .12, rng.uniform(-.6, .6))
 for e in at('panic'):
     tt = e['t']
     while tt < e['t1']: add(fx, step(.6), tt, .45, rng.uniform(-.4, .4)); tt += 1 / 7

@@ -1,4 +1,8 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Bob Tries</title>
-<style>@font-face{font-family:Jost;src:url(fonts/Jost.ttf);font-weight:100 900}html,body{margin:0;background:#000;overflow:hidden}#c{display:block}</style>
-</head><body><canvas id="c"></canvas><script type="module" src="engine.js"></script></body></html>
+<html><head><meta charset="utf-8"><title>Maple Corner</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>html,body{margin:0;background:#FFFCF6;overflow:hidden}#gl{position:absolute;left:-9999px}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head><body><canvas id="gl"></canvas><canvas id="c"></canvas>
+<script>{const s=new URLSearchParams(location.search).get('fmt')==='short';for(const id of['gl','c']){const c=document.getElementById(id);c.width=s?1080:1920;c.height=s?1920:1080;}}</script>
+<script type="module" src="main.js"></script></body></html>

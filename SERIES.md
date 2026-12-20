@@ -1,38 +1,53 @@
-# Bob Tries — series bible
+# Maple Corner — series bible
 
-Daily stick-figure situational comedy, English. Each episode: Bob tries one ordinary task and it escalates absurdly.
-One episode JSON → two videos: a vertical Short (≤ 60 s, `"short": true` beats only) and a horizontal long cut (all beats).
+One small street corner, built once as a Memphis-style tabletop model in three.js (`place.js`). **Every day one small,
+gentle, funny story happens somewhere on that corner.** English narration (a deadpan British narrator) plus short
+character lines. One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats only) and a horizontal long cut.
 
 ## Daily routine (what the scheduled session does)
-0. `sh bootstrap.sh` (first run in a fresh container: library, Python/Node deps, voice model, 2 sample packs; ~5 min).
-1. If the newest `episodes/epNNN.json` has no `episodes/epNNN/uploaded.json` yet, skip to step 3 with that episode (it was made but not posted).
-   Otherwise read its `next` line: the new episode MUST be that promised task.
-2. Write `episodes/epNNN.json` (copy the shape of `ep001.json`), id +1. Add props to `engine.js` DRAW if the story needs them.
-3. `sh make.sh epNNN` → `episodes/epNNN/out/epNNN_short.mp4`, `epNNN_long.mp4`, `thumb.jpg`, `epNNN_long.srt`.
-4. Check: short ≤ 59 s (`ffprobe`); render 3 stills of the Short (`node core/render/still.mjs <repo> 3 15 30 --q 'ep=epNNN&fmt=short' --size 1080x1920 --out stills` from the library dir) and look at them; fix and rebuild if anything overlaps or is off-screen.
-5. If `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` are set: `python3 upload.py epNNN`. If not, say so and stop after step 6.
-6. Commit the episode JSON, any `engine.js` change and `uploaded.json` (build output is git-ignored) and push to `main`.
+0. `sh bootstrap.sh` (fresh container: render library, Python/Node deps, voice model, 3 sample packs; ~6 min).
+1. If the newest `episodes/epNNN.json` has no `episodes/epNNN/uploaded.json`, skip to step 3 with that episode.
+   Otherwise read its `next` line: today's story MUST be the one it promised.
+2. Write `episodes/epNNN.json` (copy the shape of `ep001.json`), id +1. Use the spots and props below; add a new prop
+   to `place.js` only if the story cannot happen without it (keep it in the look: flat colour, ink outline, patterns).
+3. `sh make.sh epNNN` → `episodes/epNNN/out/epNNN_short.mp4`, `epNNN_long.mp4`, `thumb.jpg`, `epNNN_long.srt` (~40 min of rendering).
+   Pick `thumb_t` (seconds in the long cut) at the funniest readable moment.
+4. Check: Short ≤ 59 s (`ffprobe`). Render 4 stills of each format from the library dir
+   (`node core/render/still.mjs <repo> <t…> --q 'ep=epNNN&fmt=short' --size 1080x1920 --out stills`) and look at them:
+   the action must be in frame and not hidden behind a tree or a house; fix `cam` / positions and rebuild if not.
+5. If `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` are set: `python3 upload.py epNNN`. If not, say so.
+6. Commit the episode JSON, any code change and `uploaded.json` (build output is git-ignored) and push to `main`.
 
-## Characters
-- **Bob** (accent red-orange): cheerful, overconfident, never gives up. Speaks short, upbeat lines.
-- **Nei** — the neighbour: dry, unimpressed, one line per episode, often the punchline.
-- **Narrator N** (British, deadpan): sets up, undercuts. Most lines are his.
-Voices are in the JSON `voices` map (Kokoro, offline, free).
+## The corner (`place.js`, `SPOT`; x runs along the main street, z = 0 is its centre line, the camera looks from +z)
+- North side, left to right: **the bakery** (sign BAKERY, striped awning, spot `bakery`), the side street going away,
+  **Bob's yellow house** (`bob_house`, door spot `bob_door`), a lilac house, an orange house.
+- The main street with a zebra **crossing** at x = 8 (`cross_n` north kerb, `cross_s` south kerb), lamp posts.
+- South side: **the bus stop** (`bus_stop`), **Nei's mint house** (`nei_house`), and **the pocket park**
+  (`park`, `park_sun` the sunny lawn, `fountain`, `bench`). Other spots: `corner`, `street`, `center`, `far_west`, `far_east`.
+- Props an episode can squash-and-spring (`{"a": "squash", "prop": …}`): `fountain`, `bench`, `bus_stop`, `bob_house`, `nei_house`.
+- Small things always moving: trees in the wind, the fountain, birds, two far walkers.
 
-## Story shape (18–22 beats, long ≈ 50–70 s, Short ≈ 35–55 s)
-1. Hook in beat 1–3 (“This is Bob.” → goal → Bob's one-word line).
-2. Try #1 fails small. Try #2 Bob “improves” it → fails bigger. Try #3 escalation (fire, flying object, chain reaction).
-3. Unexpected payoff lands somewhere else (often with Nei). Final narrator button line + Bob's reaction.
-4. `next`: "Tomorrow: Bob tries to …" — a new everyday task.
-Mark the hook, each try's climax, the payoff and the button `"short": true`; skip slow setup beats.
+## People
+- **Bob** (coral body, cobalt hat): cheerful, overconfident, kind; the one things happen to.
+- **Nei** (mint body, yellow hat), Bob's neighbour: dry, unimpressed, one line, often the punchline.
+- **Narrator `N`** (British, deadpan): tells the story; most lines are his.
+- A special guest per episode is fine (a new `cast` entry with its own colours). `ghost: true` makes a character a flat
+  2D shadow figure on the ground (episode 1's runaway shadow); `copy: {of, until, lag}` makes one mimic another until a beat.
+Voices: Kokoro (offline, free), set in the episode's `voices` map: N `bm_george` 0.95, Bob `am_puck`, Nei `af_bella`.
 
-## Beat format
-`{id, who: N|bob|nei, text, short, hold?, cam: [x, zoom, secs?], do: [actions]}`
-Actions (`a`): walk{who,to,d} cheer reach{prop,dx,dy} hold place{to} throw{to} tap peek{dir} jump panic facepalm shrug,
-sym{s:'?'|'!'|'sweat'} word{text,x,y} smoke{x,y,end} splash sparks, set{prop,key,v,sfx} fly{prop,path,end,spin} show hide.
-`at` is seconds into the beat, or `"bID+sec"` to anchor to another beat.
-Props drawn in `engine.js` DRAW: ground counter toaster mug bread toast bowl clock sidewall tree table plate.
-A new task usually needs 1–3 new props: add a DRAW function in `engine.js` (ink line art, accent only for Bob's things).
+## Story shape (style: the place is the hero; people stay small, no close-ups)
+18–26 beats; long cut 60–80 s, Short 45–57 s. Hook in the first 2 beats → a small problem on the corner →
+it grows by three steps → it lands somewhere unexpected on the corner → a one-line narrator button → `next`:
+"Tomorrow on Maple Corner: …". Mark the hook, each step's peak, the landing and the button `"short": true`.
+Tell it with where the camera goes (`cam`), how people move and what the place does (a squash, the fountain), not with acting.
 
-## Look (don't change)
-Paper #F3F0EA, ink #24242C, one accent #EB4A2A, Jost font, even-hose stick figures, ink line-art props.
+## Episode format
+`{id, title, next, names, voices, cast: {id: {at, col, hat, face, noShadow, ghost, copy, scale}}, beats: [...], thumb_t}`
+Beat: `{id, who: N|<cast id>, text, short, hold?, cam?: [spot, distance] | [x, z, distance], cam_s?, do: [actions]}`
+Actions: `walk {who, to: spot|[x,z], d, face?}`, `look {who, to | at_who}`, `wave`, `cheer`, `jump`, `panic`, `shrug`,
+`facepalm`, `tap`, `lie`, `stand` (each `{who, at, d}`), `squash {prop, at}`.
+`at` is seconds into the beat, or `"bID+sec"`. Camera distance: 14–20 close on one spot, 24–30 a street, 90 the whole corner.
+
+## Look (fixed; Memphis Diorama)
+Flat Memphis colour, ink outlines, hard purple halftone shadows, the sun low from the left (every shadow lies long to the
+right), a grainy frame that grows open and draws in, three lines of type under it (title / the spoken line / DAY NN).
