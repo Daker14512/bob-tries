@@ -1,0 +1,42 @@
+{
+  "symbol": "BTCUSDT",
+  "interval": "1h",
+  "market": "spot",
+  "testnet": true,
+  "leverage": 1,
+  "allow_short": true,
+  "exchange_stop": true,
+  "poll_seconds": 20,
+  "paper_equity": 1000,
+
+  "strategy": {
+    "name": "ema_cross",
+    "params": {
+      "fast": 9, "slow": 21, "trend": 200, "adx_min": 20,
+      "bb_n": 20, "bb_k": 2.0, "rsi_n": 14, "rsi_low": 30, "rsi_high": 70,
+      "entry_n": 20, "exit_n": 10,
+      "atr_n": 14
+    }
+  },
+
+  "filters": {
+    "htf": "4h",
+    "htf_ema": 50,
+    "hours_utc": null
+  },
+
+  "risk": {
+    "risk_per_trade": 0.01,
+    "sl_atr": 1.5,
+    "tp_rr": 2.0,
+    "breakeven_at_r": 1.0,
+    "trailing_atr": 2.5,
+    "max_daily_loss": 0.03,
+    "close_on_daily_limit": true,
+    "max_position_pct": 1.0
+  },
+
+  "backtest": { "fee": 0.001, "slippage_bps": 2 },
+
+  "telegram": { "token": "", "chat_id": "" }
+}

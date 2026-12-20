@@ -1,0 +1,7 @@
+config.json
+state_*.json
+*.tmp
+bot.log
+data/*.csv
+__pycache__/
+.env
