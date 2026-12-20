@@ -148,7 +148,9 @@ def run_check(cfg):
     ex = Binance(market, testnet, key, sec, cfg.get("base_url"))
     try:
         ex.sync_time()
-        res(abs(ex._time_offset) < 1000, f"clock offset vs Binance {ex._time_offset} ms")
+        off = abs(ex._time_offset)   # the client corrects for this offset when signing
+        res(off < 5000, f"clock offset vs Binance {ex._time_offset} ms (bot corrects it; must be < 5000)")
+        warn(off < 1000, "PC clock within 1 s of Binance (Windows: Settings > Time > Sync now)")
         f = ex.filters(sym)
         res(True, f"symbol filters: step {f['step']}, min qty {f['min_qty']}, min notional {f['min_notional']}")
         if not testnet:
