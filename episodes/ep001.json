@@ -188,7 +188,7 @@
    "id": "b08",
    "who": "bob",
    "text": "...Excuse me?",
-   "short": true,
+   "short": false,
    "do": [
     {
      "a": "look",
@@ -367,7 +367,7 @@
    "id": "b18",
    "who": "N",
    "text": "A child asked if he was a vampire.",
-   "short": true,
+   "short": false,
    "do": [
     {
      "a": "jump",
