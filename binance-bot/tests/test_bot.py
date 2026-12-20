@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 import pandas as pd
 
@@ -184,6 +185,44 @@ class LiveFutures(unittest.TestCase):
             t.step()                           # same candle -> no new signal this step
             self.assertIsNone(t.state["pos"])
             self.assertNotIn(old_stop, t.ex.stops)   # leftover exchange stop cancelled
+
+
+class Check(unittest.TestCase):
+    def test_check_passes_on_healthy_account_and_places_no_real_order(self):
+        import main
+        ex = FakeFuturesEx(synthetic(1500))
+        ex.i = 1400
+        ex._time_offset = 12
+        ex.sync_time = lambda: None
+        ex.hedge_mode = lambda: False
+        ex.tested = []
+        ex.test_order = lambda sym, side, q: ex.tested.append((side, q)) or {}
+        ex.api_permissions = lambda: {"enableWithdrawals": False, "ipRestrict": True, "enableFutures": True}
+        c = {**copy.deepcopy(CFG), "market": "futures", "leverage": 3, "testnet": False}
+        old = os.environ.copy()
+        os.environ.update(BINANCE_API_KEY="k", BINANCE_API_SECRET="s")
+        try:
+            with unittest.mock.patch("bot.exchange.Binance", return_value=ex):
+                with self.assertRaises(SystemExit) as e:
+                    main.run_check(c)
+        finally:
+            os.environ.clear(); os.environ.update(old)
+        self.assertEqual(e.exception.code, 0)
+        self.assertEqual(len(ex.tested), 1)
+        self.assertEqual(ex.orders, [])            # no real order sent
+
+    def test_check_fails_if_key_can_withdraw(self):
+        import main
+        ex = FakeFuturesEx(synthetic(1500))
+        ex.i, ex._time_offset, ex.sync_time, ex.hedge_mode = 1400, 0, (lambda: None), (lambda: False)
+        ex.test_order = lambda *a: {}
+        ex.api_permissions = lambda: {"enableWithdrawals": True, "ipRestrict": False, "enableFutures": True}
+        c = {**copy.deepcopy(CFG), "market": "futures", "leverage": 3, "testnet": False}
+        with unittest.mock.patch.dict(os.environ, {"BINANCE_API_KEY": "k", "BINANCE_API_SECRET": "s"}):
+            with unittest.mock.patch("bot.exchange.Binance", return_value=ex):
+                with self.assertRaises(SystemExit) as e:
+                    main.run_check(c)
+        self.assertEqual(e.exception.code, 1)
 
 
 class FakeEx:

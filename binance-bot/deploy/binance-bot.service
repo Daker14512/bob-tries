@@ -1,0 +1,23 @@
+# systemd service: keeps the bot running 24/7 and restarts it after a crash or reboot.
+# 1) copy:   sudo cp deploy/binance-bot.service /etc/systemd/system/
+# 2) edit User / WorkingDirectory below, and put your keys in /etc/binance-bot.env (chmod 600):
+#      BINANCE_API_KEY=...
+#      BINANCE_API_SECRET=...
+#      I_UNDERSTAND_REAL_MONEY=yes
+# 3) sudo systemctl daemon-reload && sudo systemctl enable --now binance-bot
+# 4) logs:   journalctl -u binance-bot -f      stop: sudo systemctl stop binance-bot
+[Unit]
+Description=Binance trading bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/bob-tries/binance-bot
+EnvironmentFile=/etc/binance-bot.env
+ExecStart=/usr/bin/python3 main.py live -c config.json
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

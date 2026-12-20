@@ -110,10 +110,60 @@ export BINANCE_API_SECRET=...
 python main.py live -c config.json
 ```
 
-Để chạy tiền thật phải đặt `"testnet": false` **và** biến môi trường `I_UNDERSTAND_REAL_MONEY=yes`.
+Xem mục **4. Chạy tài khoản thật** bên dưới. Để chạy tiền thật phải đặt `"testnet": false` **và** biến môi trường `I_UNDERSTAND_REAL_MONEY=yes`.
 Nếu Binance đổi URL testnet, ghi đè bằng `"base_url"` trong config.
 
 Bot nên chạy trên VPS 24/7 (vd. dùng `tmux`, `systemd` hoặc `pm2`).
+
+## 4. Chạy tài khoản thật — từng bước
+
+> Chỉ dùng số tiền bạn chấp nhận mất hết. Phần đặt lệnh thật đã được test với sàn giả lập, nhưng **lần đầu chạy với Binance thật hãy dùng vốn nhỏ và theo dõi sát**.
+
+**Bước 1 — Máy chạy bot.** Bot cần chạy liên tục: dùng VPS Linux (hoặc máy tính luôn bật). Nếu Binance trả lỗi `451 ... restricted location`, khu vực của máy đó bị Binance chặn: chọn VPS ở khu vực khác.
+
+```bash
+git clone <repo> && cd bob-tries/binance-bot
+pip install -r requirements.txt
+cp config.futures.example.json config.json     # hoặc config.example.json cho Spot
+```
+
+**Bước 2 — Tạo API key** (Binance → Account → API Management):
+- Bật: *Enable Reading*, *Enable Futures* (Futures) hoặc *Enable Spot & Margin Trading* (Spot).
+- **Tắt** *Enable Withdrawals*.
+- **Restrict access to trusted IPs only**: nhập IP của VPS.
+- Futures: chuyển sang **One-way Mode** (Futures → ⚙ Preferences → Position Mode).
+- Không gửi key cho ai, không dán vào chat, không commit lên git.
+
+**Bước 3 — Sửa `config.json`:** `"testnet": false`, chọn `symbol`, giữ `risk_per_trade` nhỏ (0.005–0.01), `leverage` thấp (2–3).
+
+**Bước 4 — Kiểm tra trước khi chạy** (không đặt lệnh thật nào):
+
+```bash
+export BINANCE_API_KEY=...        # gõ trên VPS, không lưu vào file trong repo
+export BINANCE_API_SECRET=...
+python main.py check -c config.json
+```
+
+`check` kiểm tra: đồng hồ, quyền của key (không được rút tiền, có giới hạn IP), One-way Mode, số dư, chưa có vị thế mở, khối lượng lệnh mẫu so với mức tối thiểu của sàn, rồi gửi **lệnh thử** qua `order/test` (Binance kiểm tra nhưng không khớp). Phải thấy `ALL CHECKS PASSED`.
+
+**Bước 5 — Chạy thử vài ngày với paper** (giá thật, lệnh giả) để xem log tín hiệu:
+
+```bash
+python main.py paper -c config.json
+```
+
+**Bước 6 — Chạy thật:**
+
+```bash
+export I_UNDERSTAND_REAL_MONEY=yes
+python main.py live -c config.json
+```
+
+Để chạy 24/7 và tự khởi động lại, dùng `deploy/binance-bot.service` (systemd, có hướng dẫn trong file).
+
+**Sau lệnh đầu tiên**, mở Binance kiểm tra: vị thế đúng chiều và khối lượng, và (Futures) có lệnh **Stop Market** trong mục lệnh điều kiện/TP-SL. Nếu không thấy stop, xem `bot.log`: bot vẫn tự theo dõi stop, nhưng sẽ không được bảo vệ khi bot tắt.
+
+**Dừng bot:** Ctrl+C (hoặc `systemctl stop`). Vị thế đang mở **không tự đóng**: stop trên sàn (Futures) vẫn bảo vệ, khi chạy lại bot tiếp tục quản lý lệnh từ file `state_live_<SYMBOL>.json`. Muốn thoát hẳn thì đóng vị thế trên Binance rồi mới tắt bot.
 
 ## Cấu hình (`config.json`)
 

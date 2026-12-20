@@ -151,6 +151,15 @@ class Binance:
             p["newOrderRespType"] = "FULL"
         return self._req("POST", f"{self.p}/order", p, signed=True)
 
+    def test_order(self, symbol, side, qty) -> dict:
+        """Validate a MARKET order (signature, permissions, filters) without executing it."""
+        return self._req("POST", f"{self.p}/order/test", {"symbol": symbol, "side": side, "type": "MARKET",
+                                                          "quantity": f"{qty:.8f}".rstrip("0").rstrip(".")}, signed=True)
+
+    def api_permissions(self) -> dict:
+        """Spot/wallet API key restrictions (enableWithdrawals, ipRestrict, enableFutures...). Mainnet only."""
+        return self._req("GET", "/sapi/v1/account/apiRestrictions", signed=True, base="https://api.binance.com")
+
     def stop_market(self, symbol, side, stop_price) -> dict:
         """Futures exchange-side protective stop that closes the whole position.
         Binance moved conditional orders to the Algo Order API: POST /fapi/v1/algoOrder, id = algoId."""

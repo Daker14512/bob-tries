@@ -122,6 +122,78 @@ def fetch(cfg, days, source="auto"):
         print(f"saved {len(fund)} funding rates (mean {fund.mean() * 100:.4f}% / 8h) -> {funding_path(cfg)}")
 
 
+def run_check(cfg):
+    """Pre-flight for live trading. Places NO real order: uses Binance's order/test endpoint."""
+    from bot.exchange import Binance
+    from bot.risk import RiskManager
+    from bot.strategies import build
+
+    ok = True
+
+    def res(good, msg):
+        nonlocal ok
+        ok &= bool(good)
+        print(("  OK    " if good else "  FAIL  ") + msg)
+
+    key, sec = os.getenv("BINANCE_API_KEY", ""), os.getenv("BINANCE_API_SECRET", "")
+    market, sym, testnet = cfg.get("market", "spot"), cfg["symbol"], cfg.get("testnet", True)
+    print(f"{sym} {cfg['interval']} {market} {'TESTNET' if testnet else 'REAL ACCOUNT'} "
+          f"strategy={cfg['strategy']['name']} leverage={cfg.get('leverage', 1)}")
+    res(key and sec, "BINANCE_API_KEY / BINANCE_API_SECRET are set")
+    if not (key and sec):
+        raise SystemExit(1)
+    ex = Binance(market, testnet, key, sec, cfg.get("base_url"))
+    try:
+        ex.sync_time()
+        res(abs(ex._time_offset) < 1000, f"clock offset vs Binance {ex._time_offset} ms")
+        f = ex.filters(sym)
+        res(True, f"symbol filters: step {f['step']}, min qty {f['min_qty']}, min notional {f['min_notional']}")
+        if not testnet:
+            try:
+                p = ex.api_permissions()
+                res(not p.get("enableWithdrawals"), "API key cannot withdraw (should be OFF)")
+                res(p.get("ipRestrict"), "API key restricted to your IP (recommended)")
+                if market == "futures":
+                    res(p.get("enableFutures"), "API key has Futures permission")
+                else:
+                    res(p.get("enableSpotAndMarginTrading"), "API key has Spot trading permission")
+            except BinanceError as e:
+                res(False, f"could not read API key permissions: {e}")
+        price = ex.price(sym)
+        if market == "futures":
+            res(not ex.hedge_mode(), "Futures account in One-way Mode")
+            eq = ex.futures_equity(f["quote"])
+            amt = ex.futures_position(sym)
+            res(amt == 0, f"no open {sym} position (found {amt})")
+        else:
+            eq = ex.balance(f["quote"]) + ex.balance(f["base"]) * price
+        res(eq > 0, f"equity {eq:.2f} {f['quote']}")
+        bars = ex.klines(sym, cfg["interval"], 600)
+        sig = build(bars[["open", "high", "low", "close", "volume"]].iloc[:-1], cfg).iloc[-1]
+        pos = RiskManager(cfg).open(1, price, float(sig.atr), eq)
+        if pos is None:
+            res(False, "position sizing failed (stop beyond liquidation? lower leverage)")
+        else:
+            qty = ex.round_qty(sym, pos.qty)
+            notional = qty * price
+            print(f"        example long now: qty {qty} (~{notional:.2f} {f['quote']}), stop {pos.sl:.4f} "
+                  f"({(price - pos.sl) / price * 100:.2f}% away), risk ~{(price - pos.sl) * qty:.2f} {f['quote']}")
+            if market == "futures":
+                print(f"        margin needed ~{notional / cfg.get('leverage', 1):.2f}, "
+                      f"est. liquidation {pos.extra.get('liq', float('nan')):.4f}")
+            res(qty >= f["min_qty"] and notional >= f["min_notional"],
+                "trade size meets exchange minimum (if not: more capital or higher risk_per_trade)")
+            try:
+                ex.test_order(sym, "BUY", max(qty, f["min_qty"]))
+                res(True, "test order accepted by Binance (not executed)")
+            except BinanceError as e:
+                res(False, f"test order rejected: {e}")
+    except BinanceError as e:
+        res(False, f"exchange error: {e}")
+    print("\nALL CHECKS PASSED" if ok else "\nSOME CHECKS FAILED - fix them before running live")
+    raise SystemExit(0 if ok else 1)
+
+
 def run_multi(cfg, a):
     """Walk-forward the same strategies on many symbols: an edge that only works on one coin is probably luck."""
     from bot import optimize
@@ -172,7 +244,7 @@ def run_multi(cfg, a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["download", "backtest", "compare", "optimize", "multi", "paper", "live"])
+    ap.add_argument("cmd", choices=["download", "backtest", "compare", "optimize", "multi", "check", "paper", "live"])
     ap.add_argument("-c", "--config", default="config.json")
     ap.add_argument("--csv")
     ap.add_argument("--synthetic", action="store_true", help="use generated prices (offline test)")
@@ -210,6 +282,8 @@ def main():
             st = backtest.run(df, c, a.equity, funding=fund)["stats"]
             rows.append({"strategy": name, **{k: v for k, v in st.items() if k not in ("exits", "avg_r", "sharpe")}})
         print(pd.DataFrame(rows).set_index("strategy").to_string())
+    elif a.cmd == "check":
+        run_check(cfg)
     elif a.cmd == "multi":
         run_multi(cfg, a)
     elif a.cmd == "optimize":
