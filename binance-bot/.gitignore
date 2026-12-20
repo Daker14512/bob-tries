@@ -7,3 +7,4 @@ __pycache__/
 .env
 api-keys.xml
 .da-xac-nhan-tien-that
+launcher.log
