@@ -64,6 +64,30 @@ class Backtest(unittest.TestCase):
         self.assertIn("SHORT", set(res["trades"].side))
 
 
+class Optimize(unittest.TestCase):
+    def test_walk_forward_small_grid(self):
+        from bot import optimize
+        old = optimize.GRIDS["donchian"]
+        optimize.GRIDS["donchian"] = {"strategy.params.entry_n": [20, 30], "risk.sl_atr": [1.5, 2.5]}
+        try:
+            r = optimize.walk_forward(synthetic(4000), CFG, "donchian", 1500, 500, min_trades=3, workers=2,
+                                      log=lambda *_: None)
+        finally:
+            optimize.GRIDS["donchian"] = old
+        self.assertGreaterEqual(len(r["folds"]), 4)
+        self.assertEqual(len(r["picks"]), len(r["folds"]))
+        self.assertIn(r["latest"]["strategy.params.entry_n"], (20, 30))
+        # out-of-sample curve starts after the first training window
+        self.assertEqual(r["folds"].test_from.iloc[0], synthetic(4000).index[300 + 1500].date())
+
+    def test_apply_sets_pairs(self):
+        from bot.optimize import apply
+        c = apply(CFG, "rsi_bollinger", {"rsi": (25, 75), "risk.sl_atr": 3.0})
+        self.assertEqual((c["strategy"]["params"]["rsi_low"], c["strategy"]["params"]["rsi_high"]), (25, 75))
+        self.assertEqual(c["risk"]["sl_atr"], 3.0)
+        self.assertEqual(CFG["risk"]["sl_atr"], 1.5)   # original untouched
+
+
 class FakeEx:
     """Stands in for the exchange in paper mode."""
     def __init__(self, df):

@@ -33,6 +33,26 @@ Không có mạng? Dùng `--synthetic` để chạy thử với giá giả lập
 Kết quả gồm: số lệnh, tỉ lệ thắng, profit factor, R trung bình, % lợi nhuận, drawdown lớn nhất, Sharpe.
 Lệnh được khớp ở giá **mở cửa nến kế tiếp** sau tín hiệu; nếu một nến chạm cả SL và TP thì tính là dính SL (giả định thận trọng).
 
+## 1b. Tối ưu tham số (walk-forward)
+
+```bash
+python main.py optimize -c config.json --strategy ema_cross                 # 1 chiến lược
+python main.py optimize -c config.json --strategy all                       # cả 4 chiến lược
+python main.py optimize -c config.json --strategy ema_cross --train-days 365 --test-days 90 --min-trades 20 \
+       --save config.optimized.json                                         # lưu tham số mới nhất
+```
+
+Cách làm giống các bộ test EA forex (walk-forward analysis):
+
+1. Cắt lịch sử thành nhiều đoạn. Mỗi đoạn có **train** (vd. 2 năm) và **test** (6 tháng ngay sau đó).
+2. Thử mọi tổ hợp tham số trên đoạn train (vài trăm bộ: chu kỳ chỉ báo, SL theo ATR, TP theo R, trailing, bộ lọc khung ngày…), chọn bộ có `lợi nhuận / drawdown` cao nhất (và đủ số lệnh tối thiểu).
+3. Chạy **đúng bộ đó** trên đoạn test mà bộ tối ưu chưa thấy. Lặp lại, trượt cửa sổ về phía trước.
+4. Nối các đoạn test lại → đó là kết quả **out-of-sample**, gần với khi chạy thật nhất.
+
+Bảng kết quả cho thấy từng đoạn, so sánh với tham số mặc định và với mua-giữ (buy & hold), cùng dòng `most chosen values`: giá trị nào được chọn lặp lại nhiều lần thì đáng tin hơn. Nếu kết quả train đẹp mà test xấu, nghĩa là chiến lược đang bị **overfit** (khớp quá mức với dữ liệu cũ).
+
+Lưới tham số nằm trong `bot/optimize.py` (`GRIDS`) và có thể sửa.
+
 ## 2. Paper trading (giá thật, không đặt lệnh)
 
 ```bash
@@ -89,6 +109,7 @@ bot/indicators.py   EMA, SMA, RSI, ATR, ADX, Bollinger, Donchian, MACD
 bot/strategies.py   5 chiến lược + bộ lọc đa khung / phiên
 bot/risk.py         khối lượng lệnh, SL/TP, break-even, trailing, giới hạn lỗ ngày
 bot/backtest.py     backtest + thống kê
+bot/optimize.py     tối ưu walk-forward (chạy song song nhiều nhân CPU)
 bot/exchange.py     client REST Binance (ký HMAC), làm tròn theo LOT_SIZE / MIN_NOTIONAL
 bot/trader.py       vòng lặp paper / live
 main.py             dòng lệnh

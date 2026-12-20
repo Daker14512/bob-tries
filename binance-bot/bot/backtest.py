@@ -8,7 +8,8 @@ from .risk import RiskManager
 from .strategies import build
 
 
-def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0) -> dict:
+def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0, trade_from: int = 0) -> dict:
+    """trade_from: bars before this index are only indicator warm-up (no trading, not in the stats)."""
     data = build(df, cfg)
     rm = RiskManager(cfg)
     bt = cfg.get("backtest", {})
@@ -34,7 +35,7 @@ def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0) -> dict:
                        "r": pnl / (pos.risk_per_unit * pos.qty), "reason": reason})
         pos = None
 
-    for i in range(len(data)):
+    for i in range(trade_from, len(data)):
         t = idx[i]
         if t.date() != day:
             day, day_eq, blocked = t.date(), equity, False
@@ -72,8 +73,8 @@ def run(df: pd.DataFrame, cfg: dict, start_equity: float = 1000.0) -> dict:
     if pos:
         close_pos(c[-1], "end", idx[-1])
         curve[-1] = equity
-    return {"trades": pd.DataFrame(trades), "equity": pd.Series(curve, index=idx),
-            "stats": stats(pd.DataFrame(trades), pd.Series(curve, index=idx), start_equity)}
+    eq = pd.Series(curve, index=idx[trade_from:])
+    return {"trades": pd.DataFrame(trades), "equity": eq, "stats": stats(pd.DataFrame(trades), eq, start_equity)}
 
 
 def stats(tr: pd.DataFrame, eq: pd.Series, start: float) -> dict:
@@ -81,8 +82,9 @@ def stats(tr: pd.DataFrame, eq: pd.Series, start: float) -> dict:
     rets = eq.resample("1D").last().pct_change().dropna()
     sharpe = float(rets.mean() / rets.std() * np.sqrt(365)) if len(rets) > 1 and rets.std() > 0 else 0.0
     if tr.empty:
-        return {"trades": 0, "final_equity": round(float(eq.iloc[-1]) if len(eq) else start, 2),
-                "return_pct": 0.0, "max_drawdown_pct": round(dd * 100, 2), "sharpe": 0.0}
+        last = float(eq.iloc[-1]) if len(eq) else start
+        return {"trades": 0, "final_equity": round(last, 2), "return_pct": round((last / start - 1) * 100, 2),
+                "max_drawdown_pct": round(dd * 100, 2), "sharpe": round(sharpe, 2)}
     wins, losses = tr[tr.pnl > 0], tr[tr.pnl <= 0]
     gp, gl = wins.pnl.sum(), -losses.pnl.sum()
     return {
