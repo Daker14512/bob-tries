@@ -20,10 +20,10 @@ def upload(tok, path, meta):
 def meta(E, fmt, privacy, long_id=None):
     n = int(E['id'][2:]); title = E['title']
     desc = (f"Maple Corner · Day {n}: {title}\n\n{E.get('logline', '')}\n\n{E['next']}\nNew episode every day.\n\n"
-            "#animation #shortstory #cozy #diorama" + (' #Shorts' if fmt == 'short' else ''))
+            "#animation #cartoon #funny #story" + (' #Shorts' if fmt == 'short' else ''))
     if long_id: desc = f"Full story: https://youtu.be/{long_id}\n\n" + desc
     return {'snippet': {'title': (f"{title} #Shorts" if fmt == 'short' else f"{title} | Maple Corner, Day {n}")[:100],
-                        'description': desc, 'tags': ['animation', 'short story', 'cozy', 'diorama', 'Maple Corner'], 'categoryId': '23'},
+                        'description': desc, 'tags': ['animation', 'cartoon', 'funny', 'short story', 'Maple Corner'], 'categoryId': '23'},
             'status': {'privacyStatus': privacy, 'selfDeclaredMadeForKids': False}}
 
 if __name__ == '__main__':

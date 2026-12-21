@@ -11,4 +11,5 @@ fi
 export LEMO_OPUSCAR_HOME="$LIB"
 sh "$LIB/plugin/skills/lemo-opuscar/scripts/setup.sh" deps voice
 (cd "$LIB" && for p in freepats vsco2ce vcsl; do [ -d core/audio/instruments/$p ] || sh tools/fetch.sh instruments $p; done)
+python3 -I "$(dirname "$0")/tools/fetch_assets.py" "$(cd "$(dirname "$0")" && pwd)"   # Poly Haven CC0 models, textures, sky (~40 MB)
 echo "LIB=$LIB ready"

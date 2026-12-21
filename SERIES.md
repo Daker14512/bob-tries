@@ -1,53 +1,56 @@
 # Maple Corner — series bible
 
-One small street corner, built once as a Memphis-style tabletop model in three.js (`place.js`). **Every day one small,
-gentle, funny story happens somewhere on that corner.** English narration (a deadpan British narrator) plus short
-character lines. One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats only) and a horizontal long cut.
+One street corner, built once in three.js with real-looking materials (Poly Haven CC0 textures, models and sky),
+and **every day one short, funny story happens there**. Flat 2D cartoon characters stand in the 3D street like cut-outs
+with real shadows. Big white word-by-word captions, a narrator plus character lines (English).
+One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats only) and a horizontal long cut.
 
 ## Daily routine (what the scheduled session does)
-0. `sh bootstrap.sh` (fresh container: render library, Python/Node deps, voice model, 3 sample packs; ~6 min).
+0. `sh bootstrap.sh` (fresh container: render library + deps, voice model, sample packs, Poly Haven assets; ~6 min).
 1. If the newest `episodes/epNNN.json` has no `episodes/epNNN/uploaded.json`, skip to step 3 with that episode.
    Otherwise read its `next` line: today's story MUST be the one it promised.
-2. Write `episodes/epNNN.json` (copy the shape of `ep001.json`), id +1. Use the spots and props below; add a new prop
-   to `place.js` only if the story cannot happen without it (keep it in the look: flat colour, ink outline, patterns).
-3. `sh make.sh epNNN` → `episodes/epNNN/out/epNNN_short.mp4`, `epNNN_long.mp4`, `thumb.jpg`, `epNNN_long.srt` (~40 min of rendering).
-   Pick `thumb_t` (seconds in the long cut) at the funniest readable moment.
-4. Check: Short ≤ 59 s (`ffprobe`). Render 4 stills of each format from the library dir
+2. Write `episodes/epNNN.json` (copy the shape of `ep001.json`), id +1. Use the spots below; add a prop to `scene.js`
+   only if the story cannot happen without it (a Poly Haven model via `tools/fetch_assets.py`, or simple geometry).
+3. `sh make.sh epNNN` → `episodes/epNNN/out/epNNN_short.mp4`, `epNNN_long.mp4`, `thumb.jpg`, `epNNN_long.srt` (~60 min).
+4. Check: Short ≤ 59 s (`ffprobe`). Before the full build, render stills of every beat of the Short from the library dir
    (`node core/render/still.mjs <repo> <t…> --q 'ep=epNNN&fmt=short' --size 1080x1920 --out stills`) and look at them:
-   the action must be in frame and not hidden behind a tree or a house; fix `cam` / positions and rebuild if not.
+   the speaker must be in frame, the camera never inside a tree, the fountain or a wall, nothing covering a face.
+   The Short frame is narrow (about 3 m wide at distance 7): keep one speaker per shot, two only side by side.
 5. If `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` are set: `python3 upload.py epNNN`. If not, say so.
-6. Commit the episode JSON, any code change and `uploaded.json` (build output is git-ignored) and push to `main`.
+6. Commit the episode JSON, any code change and `uploaded.json` (build output and assets are git-ignored), push to `main`.
 
-## The corner (`place.js`, `SPOT`; x runs along the main street, z = 0 is its centre line, the camera looks from +z)
-- North side, left to right: **the bakery** (sign BAKERY, striped awning, spot `bakery`), the side street going away,
-  **Bob's yellow house** (`bob_house`, door spot `bob_door`), a lilac house, an orange house.
-- The main street with a zebra **crossing** at x = 8 (`cross_n` north kerb, `cross_s` south kerb), lamp posts.
-- South side: **the bus stop** (`bus_stop`), **Nei's mint house** (`nei_house`), and **the pocket park**
-  (`park`, `park_sun` the sunny lawn, `fountain`, `bench`). Other spots: `corner`, `street`, `center`, `far_west`, `far_east`.
-- Props an episode can squash-and-spring (`{"a": "squash", "prop": …}`): `fountain`, `bench`, `bus_stop`, `bob_house`, `nei_house`.
-- Small things always moving: trees in the wind, the fountain, birds, two far walkers.
+## The corner (`scene.js`, `SPOT`; x runs along the main street, z = 0 its centre line, cameras look from +z)
+- North side, left to right: **the bakery** (`bakery`, café tables, crates), the side street going away,
+  **Bob's yellow house** (`bob_house`, door spot `bob_door`), a lilac house, a peach brick house.
+- The street with a zebra **crossing** at x = 8 (`cross_n`, `cross_s` kerbs), lamp posts, a hydrant, a bin.
+- South side: **the bus stop** (`bus_stop`), **Nei's mint house** (`nei_house`) and **the park** (`park`, `park_sun`,
+  `fountain`, `bench`). Also `corner`, `street`, `center`, `far_west`, `far_east`.
+- Squash-and-spring props: `fountain`, `bench`, `bus_stop`, `bob_house`, `nei_house`.
 
-## People
-- **Bob** (coral body, cobalt hat): cheerful, overconfident, kind; the one things happen to.
-- **Nei** (mint body, yellow hat), Bob's neighbour: dry, unimpressed, one line, often the punchline.
-- **Narrator `N`** (British, deadpan): tells the story; most lines are his.
-- A special guest per episode is fine (a new `cast` entry with its own colours). `ghost: true` makes a character a flat
-  2D shadow figure on the ground (episode 1's runaway shadow); `copy: {of, until, lag}` makes one mimic another until a beat.
-Voices: Kokoro (offline, free), set in the episode's `voices` map: N `bm_george` 0.95, Bob `am_puck`, Nei `af_bella`.
+## People (`chars.js` `LOOKS`)
+- **Bob**: squircle head, orange spiky hair, freckles, coral hoodie. Cheerful, overconfident, kind.
+- **Nei**, his neighbour: black bob, round glasses, mint sweater. Dry, unimpressed, often the punchline.
+- **Narrator `N`** (British, deadpan): tells most of the story.
+- A guest: a new `cast` entry with `"look": "guest"` (or add a look to `LOOKS`).
+- `ghost: true` makes a 2D shadow character (episode 1): `lying: true` starts it flat on the ground,
+  `stand` peels it up into a dark figure with white eyes, `lie` lays it back down.
+Voices (Kokoro, offline, free): N `bm_george` 0.95, Bob `am_puck`, Nei `af_bella`; others in the episode's `voices`.
 
-## Story shape (style: the place is the hero; people stay small, no close-ups)
-18–26 beats; long cut 60–80 s, Short 45–57 s. Hook in the first 2 beats → a small problem on the corner →
-it grows by three steps → it lands somewhere unexpected on the corner → a one-line narrator button → `next`:
-"Tomorrow on Maple Corner: …". Mark the hook, each step's peak, the landing and the button `"short": true`.
-Tell it with where the camera goes (`cam`), how people move and what the place does (a squash, the fountain), not with acting.
+## Story shape
+18–26 beats; long cut 60–80 s, Short 45–57 s. Hook in the first line → a small problem on the corner → it grows in
+three steps → it lands somewhere unexpected → one-line narrator button → `next`: "Tomorrow on Maple Corner: …".
+Mark the hook, each step's peak, the landing and the button `"short": true`.
 
 ## Episode format
-`{id, title, next, names, voices, cast: {id: {at, col, hat, face, noShadow, ghost, copy, scale}}, beats: [...], thumb_t}`
-Beat: `{id, who: N|<cast id>, text, short, hold?, cam?: [spot, distance] | [x, z, distance], cam_s?, do: [actions]}`
-Actions: `walk {who, to: spot|[x,z], d, face?}`, `look {who, to | at_who}`, `wave`, `cheer`, `jump`, `panic`, `shrug`,
-`facepalm`, `tap`, `lie`, `stand` (each `{who, at, d}`), `squash {prop, at}`.
-`at` is seconds into the beat, or `"bID+sec"`. Camera distance: 14–20 close on one spot, 24–30 a street, 90 the whole corner.
+`{id, title, next, names, voices, cast: {id: {at, look, face, noShadow, ghost, lying, copy, scale}}, beats, open, close, thumb_t}`
+Beat: `{id, who: N|<cast id>, text, short, hold?, cam?: [spot, dist, yaw°, up] | [x, z, dist, yaw°, up], cam_s?, cut?, do: [...]}`
+Camera: dist 6–8 one character, 10–14 two or a place, 40+ the whole corner; yaw turns the camera around the target
+(0 = from the street side); `up` raises it (m) to look down at the ground.
+Actions: `walk {who, to, d, face?}`, `look {who, to | at_who}`, `wave`, `cheer`, `jump`, `panic`, `shrug`, `facepalm`,
+`tap`, `lie`, `stand` (each `{who, at, d}`), `squash {prop, at}`. `at` = seconds into the beat or `"bID+sec"`.
+Faces follow the action (panic, happy, flat, closed, annoyed) and mouths move on the character's own lines.
 
-## Look (fixed; Memphis Diorama)
-Flat Memphis colour, ink outlines, hard purple halftone shadows, the sun low from the left (every shadow lies long to the
-right), a grainy frame that grows open and draws in, three lines of type under it (title / the spoken line / DAY NN).
+## Look (fixed)
+Bright afternoon, the sun low from the left (long shadows to the right), soft depth of field, warm grade.
+Captions: Baloo 2, white with a thick dark outline, one or two words at a time in the middle of the Short;
+Bob's lines yellow, the shadow's lilac. Series tag top-left: `MAPLE CORNER · DAY NN`.

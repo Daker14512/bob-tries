@@ -3,3 +3,4 @@ episodes/*/*
 !episodes/*/uploaded.json
 __pycache__/
 stills/
+assets/
