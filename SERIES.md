@@ -44,7 +44,7 @@ Mark the hook, each step's peak, the landing and the button `"short": true`.
 ## Episode format
 `{id, title, next, names, voices, cast: {id: {at, look, face, noShadow, ghost, lying, copy, scale}}, beats, open, close, thumb_t}`
 Beat: `{id, who: N|<cast id>, text, short, hold?, cam?: [spot, dist, yaw°, up] | [x, z, dist, yaw°, up], cam_s?, cut?, do: [...]}`
-Camera: dist 6–8 one character, 10–14 two or a place, 40+ the whole corner; yaw turns the camera around the target
+Camera: dist 6–8 one character, 10–14 two or a place, 18–20 for the closing shot (farther puts the camera behind a row of houses); yaw turns the camera around the target
 (0 = from the street side); `up` raises it (m) to look down at the ground.
 Actions: `walk {who, to, d, face?}`, `look {who, to | at_who}`, `wave`, `cheer`, `jump`, `panic`, `shrug`, `facepalm`,
 `tap`, `lie`, `stand` (each `{who, at, d}`), `squash {prop, at}`. `at` = seconds into the beat or `"bID+sec"`.
