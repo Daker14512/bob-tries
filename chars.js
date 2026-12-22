@@ -15,29 +15,38 @@ export function draw(g, L, q) {
   if (q.dir < 0) g.scale(-1, 1);
   g.lineCap = 'round'; g.lineJoin = 'round';
   const fill = q.sil ? '#2A1F3D' : null, F = (c) => fill || c;
-  const hipY = -250, shY = -440, legL = 230, sw = q.walk ? Math.sin(q.ph) : 0;
+  const hipY = -215, shY = -425, sw = q.walk ? Math.sin(q.ph) : 0;
   g.rotate(q.tilt * 0.6);
-  // legs and shoes
-  g.strokeStyle = F(INK); g.lineWidth = 16;
+  // a thick limb: ink outline, then the cloth colour on top (sleeves, trouser legs)
+  const limb = (pts, w, col) => { g.beginPath(); g.moveTo(...pts[0]); if (pts.length === 3) g.quadraticCurveTo(...pts[1], ...pts[2]); else g.lineTo(...pts[1]);
+    g.strokeStyle = F(INK); g.lineWidth = w + 12; g.stroke(); if (!fill) { g.strokeStyle = col; g.lineWidth = w; g.stroke(); } };
+  // legs: trousers and chunky shoes
   for (const s of [-1, 1]) {
-    const fx = s * 34 + s * sw * 26, lift = q.walk ? Math.max(0, s * Math.cos(q.ph)) * 26 : 0;
-    g.beginPath(); g.moveTo(s * 26, hipY); g.lineTo(fx, -lift - 18); g.stroke();
-    g.fillStyle = F(INK); g.beginPath(); g.ellipse(fx + s * 14, -lift - 12, 30, 15, 0, 0, 7); g.fill();
+    const fx = s * 36 + s * sw * 30, lift = q.walk ? Math.max(0, s * Math.cos(q.ph)) * 30 : 0;
+    limb([[s * 34, hipY], [fx, -lift - 34]], 40, L.pants);
+    g.fillStyle = F(INK); g.beginPath(); g.ellipse(fx + s * 16, -lift - 18, 40, 22, 0, 0, 7); g.fill();
+    if (!fill) { g.fillStyle = '#F4F1EA'; g.fillRect(fx + s * 16 - 36, -lift - 9, 72, 6); }
   }
   // arms (behind the top): sideways raise a, forward f bends the hand toward the face
   const arm = (s, a, f) => {
-    const sx = s * 66, sy = shY + 22, len = 150;
+    const sx = s * 78, sy = shY + 30, len = 165;
     let hx = sx + s * Math.sin(a) * len, hy = sy + Math.cos(a) * len;
     if (f > 1) { const k = Math.min(1, f - 1); hx = hx + (s * 40 - hx) * k; hy = hy + (shY - 150 - hy) * k; }
-    const ex = (sx + hx) / 2 + s * 18, ey = (sy + hy) / 2;
-    g.strokeStyle = F(INK); g.lineWidth = 15; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(ex, ey, hx, hy); g.stroke();
-    g.fillStyle = F(SKIN); g.lineWidth = 6; g.beginPath(); g.arc(hx, hy, 19, 0, 7); g.fill(); if (!fill) g.stroke();
+    const ex = (sx + hx) / 2 + s * 20, ey = (sy + hy) / 2;
+    limb([[sx, sy], [ex, ey], [hx, hy]], 34, L.top);
+    g.fillStyle = F(SKIN); g.strokeStyle = F(INK); g.lineWidth = 6; g.beginPath(); g.arc(hx, hy, 23, 0, 7); g.fill(); if (!fill) g.stroke();
   };
   arm(-1, q.aL + (q.walk ? -sw * 0.35 : 0), 0);
-  // the top: a rounded trapezoid with a hem
-  g.fillStyle = F(L.top); g.strokeStyle = F(INK); g.lineWidth = 9;
-  g.beginPath(); g.moveTo(-70, shY); g.quadraticCurveTo(-82, hipY + 20, -86, hipY + 8); g.lineTo(86, hipY + 8); g.quadraticCurveTo(82, hipY + 20, 70, shY); g.quadraticCurveTo(0, shY - 22, -70, shY); g.closePath(); g.fill(); g.stroke();
-  if (!fill) { g.fillStyle = L.topDark; rr(g, -84, hipY - 6, 168, 16, 8); g.fill(); g.strokeStyle = L.topDark; g.lineWidth = 6; g.beginPath(); g.moveTo(-40, hipY - 60); g.lineTo(40, hipY - 60); g.stroke(); }
+  // the top: a full, rounded body with a hem, shaded on the side away from the light
+  const body = () => { g.beginPath(); g.moveTo(-84, shY); g.quadraticCurveTo(-112, hipY - 60, -100, hipY + 12); g.quadraticCurveTo(0, hipY + 30, 100, hipY + 12); g.quadraticCurveTo(112, hipY - 60, 84, shY); g.quadraticCurveTo(0, shY - 26, -84, shY); g.closePath(); };
+  g.fillStyle = F(L.top); g.strokeStyle = F(INK); g.lineWidth = 10; body(); g.fill();
+  if (!fill) {
+    g.save(); body(); g.clip(); g.fillStyle = 'rgba(40,20,60,0.16)'; g.fillRect(30, shY - 40, 120, 260); g.fillStyle = L.topDark; g.fillRect(-120, hipY - 8, 240, 40);
+    if (L.hair === 'spikes') { g.strokeStyle = L.topDark; g.lineWidth = 7; rr(g, -52, hipY - 92, 104, 52, 14); g.stroke(); g.lineWidth = 5; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 22, shY + 4); g.lineTo(s * 26, shY + 70); g.stroke(); } }
+    else { g.strokeStyle = '#FFFFFF'; g.lineWidth = 12; g.beginPath(); g.moveTo(-104, hipY - 70); g.lineTo(104, hipY - 70); g.stroke(); g.fillStyle = L.topDark; g.beginPath(); g.ellipse(0, shY + 2, 54, 20, 0, 0, Math.PI); g.fill(); }
+    g.restore();
+  }
+  body(); g.stroke();
   arm(1, q.aR + (q.walk ? sw * 0.35 : 0), q.fR);
   // head: a soft squircle
   const hy = shY - 150, HW = 170, HH = 150;

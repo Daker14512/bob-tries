@@ -2,6 +2,8 @@
 // build(scene) → named SPOTs; tick(t) moves the small things. x runs along the main street, z = 0 is its centre line.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const SPOT = {
@@ -26,17 +28,17 @@ function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.w
 export async function build(scene) {
   const W = new THREE.Group(); scene.add(W);
   // ground: grass everywhere, the street, kerbs, paved sidewalks, markings
-  add(W, new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), pbr('leafy_grass', [90, 90], { color: '#C8D8A8' }), 0, -0.01, 0, { cast: false });
+  add(W, new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), pbr('leafy_grass', [90, 90], { color: '#B9E08A' }), 0, -0.01, 0, { cast: false });
   add(W, new THREE.PlaneGeometry(140, 8).rotateX(-Math.PI / 2), pbr('asphalt_02', [35, 2]), 0, 0, 0, { cast: false });
   add(W, new THREE.PlaneGeometry(8, 60).rotateX(-Math.PI / 2), pbr('asphalt_02', [2, 15]), 0, 0.002, -34, { cast: false });
-  const pave = pbr('brick_pavement_02', [36, 1], { color: '#F2ECE4' }), curb = std('#C9C4BC', { roughness: 0.7 });
+  const pave = pbr('brick_pavement_02', [36, 1], { color: '#FFF1DF' }), curb = std('#C9C4BC', { roughness: 0.7 });
   for (const s of [-1, 1]) { add(W, boxG(140, 0.15, 3), pave, 0, 0, s * 5.5, { cast: false }); add(W, boxG(140, 0.16, 0.25), curb, 0, 0, s * 4.1, { cast: false }); }
   for (const sx of [-1, 1]) { add(W, boxG(3, 0.15, 56), pbr('brick_pavement_02', [1, 14]), sx * 5.5, 0, -35, { cast: false }); }
   const paint = std('#F2F0E8', { roughness: 0.6 }), yel = std('#F2C230', { roughness: 0.6 });
   for (let x = -66; x < 70; x += 4.5) if (Math.abs(x) > 5) add(W, boxG(2.2, 0.01, 0.16), yel, x, 0.004, 0, { cast: false });
   for (let z = -3.4; z <= 3.5; z += 0.85) add(W, boxG(2.4, 0.012, 0.45), paint, 8, 0.004, z, { cast: false });
   // the park: lawn, a gravel path, a stone fountain, flower beds
-  add(W, boxG(22, 0.12, 12), pbr('leafy_grass', [7, 4]), 13, 0, 13.2, { cast: false });
+  add(W, boxG(22, 0.12, 12), pbr('leafy_grass', [7, 4], { color: '#C4EB8E' }), 13, 0, 13.2, { cast: false });
   add(W, boxG(2, 0.13, 12), std('#D8C7A6', { roughness: 0.95 }), 8, 0, 13.2, { cast: false });
   fountain(W, 9, 12);
   // north side: the bakery, the side street, Bob's house and two more; south: the bus stop and Nei's house
@@ -48,6 +50,18 @@ export async function build(scene) {
   PROP.nei_house = building(W, -19, 7, 8, 7, { tex: 'clay_plaster', tint: '#9EE0C2', roof: '#B5523B', face: -1, door: '#2F8F6B' });
   building(W, -29, 7, 9, 9, { tex: 'brick_wall_09', tint: '#FFFFFF', roof: '#4E5A6B', face: -1 });
   busStop(W, -8, 6.6);
+  // the rest of the town, so no shot ever ends in an empty field: more fronts on both sides, a taller row behind
+  const PAL = [['clay_plaster', '#F7B7A3'], ['brick_wall_09', '#FFFFFF'], ['clay_plaster', '#A8D8EA'], ['clay_plaster', '#FFE08A'], ['brick_wall_09', '#E8C4A8'], ['clay_plaster', '#C9E4A6'], ['clay_plaster', '#E4C1F9']];
+  const ROOF = ['#B5523B', '#4E5A6B', '#7A4A3A', '#3F5F4F'];
+  let k = 0; const filler = (x, z, w, h, face) => { const [tex, tint] = PAL[k % PAL.length]; building(W, x, z, w, h, { tex, tint, roof: ROOF[k % 4], face, door: ['#3F6FB5', '#D9473A', '#2F8F6B', '#7A5236'][k % 4] }); k++; };
+  for (const x of [38.5, 48, 57.5, -33.5, -43, -52.5]) filler(x, -7, 8.5, 7 + (k % 3) * 1.4, 1);
+  for (const x of [-39, -48.5, -58, 27, 36.5, 46, 55.5]) filler(x, 7, 8.5, 7 + (k % 3) * 1.4, -1);
+  for (let x = -60; x <= 60; x += 9.5) if (Math.abs(x) > 6) filler(x, -17, 9, 11 + (k % 4) * 1.6, 1);
+  for (let x = -12; x <= 42; x += 9.5) filler(x, 26, 9, 9 + (k % 3) * 1.5, -1);
+  for (let x = -38; x <= 38; x += 9.5) if (Math.abs(x) > 6) filler(x, -27, 9, 13 + (k % 3) * 1.8, 1);
+  filler(0, -62, 14, 12, 1);
+  for (const bx of [-7, 15.5, 25]) bunting(W, bx);
+  for (const [x, z, ry, col] of [[-22, -3.1, 0, '#C8323A'], [31, -3.1, 0, '#2F6FD6'], [-36, -3.1, 0, '#F2F0E8'], [-27, 3.1, Math.PI, '#3A3F4A'], [33, 3.1, Math.PI, '#E8B43A'], [44, -3.1, 0, '#5FA36A']]) car(W, x, z, ry, col);
   for (const [x, z, s, k] of [[20.5, 19.6, 1.1, 0], [23.5, 16.5, 1.25, 1], [21, 8.4, 0.9, 2], [-34, 14, 1.2, 0], [36, 12, 1.3, 1], [17.5, 8.2, 1.0, 2], [-4, -13, 1.1, 1], [38, -14, 1.2, 0]]) tree(W, x, z, s, k);
   // props from Poly Haven
   const L = new GLTFLoader(), put = async (name, x, z, o = {}) => {
@@ -72,7 +86,10 @@ function building(W, x, z, w, h, o) {
   if (o.tex.includes('plaster')) { wall.map = null; wall.roughness = 0.9; }   // painted walls: their own bright colour, the plaster only as relief
   add(g, boxG(w, h, d), wall);
   add(g, boxG(w + 0.3, 0.5, d + 0.3), std('#BDB6AA'), 0, 0, 0);                                    // plinth
-  add(g, boxG(w + 0.4, 0.3, d + 0.4), std('#EDE6DA'), 0, h - 0.3, 0);                              // cornice
+  const trim = std('#F7F2E8', { roughness: 0.6 });
+  add(g, boxG(w + 0.4, 0.3, d + 0.4), trim, 0, h - 0.3, 0); add(g, boxG(w + 0.6, 0.14, d + 0.6), trim, 0, h - 0.04, 0);   // cornice
+  for (let y = 2.85; y < h - 1.5; y += 2.8) add(g, boxG(w + 0.12, 0.16, d + 0.12), trim, 0, y, 0, { cast: false });       // floor bands
+  for (const sx of [-1, 1]) add(g, boxG(0.45, h - 0.5, 0.12), trim, sx * (w / 2 - 0.2), 0.5, (face * d / 2) + face * 0.02, { cast: false });   // corner quoins
   // pitched roof of clay tiles
   const rise = 2.2, run = d / 2 + 0.5, Ls = Math.hypot(run, rise), th = Math.atan2(rise, run), roof = pbr('clay_roof_tiles_02', [w / 2.5, Ls / 2.5], { color: o.roof });
   for (const sd of [-1, 1]) { const r = add(g, new THREE.BoxGeometry(w + 0.6, 0.18, Ls), roof, 0, h + rise / 2, sd * run / 2); r.rotation.x = sd * th; }
@@ -98,17 +115,39 @@ function building(W, x, z, w, h, o) {
   add(g, boxG(1.1, 2.25, 0.16), pbr('wood_planks', [0.6, 1], { color: o.door || '#7A5236' }), dx, 0.3, F + face * 0.08);
   add(g, new THREE.SphereGeometry(0.06, 10, 8), std('#D8B04A', { metalness: 0.8, roughness: 0.3 }), dx + 0.38, 1.45, F + face * 0.2);
   add(g, boxG(1.8, 0.3, 0.9), std('#BDB6AA'), dx, 0, F + face * 0.45);
+  const can = add(g, boxG(1.9, 0.1, 0.8), std(o.roof || '#4E5A6B', { roughness: 0.6 }), dx, 2.95, F + face * 0.4); can.rotation.x = face * 0.18;
+  for (const s of [-1, 1]) { add(g, boxG(0.18, 0.32, 0.18), std('#22252B', { metalness: 0.6, roughness: 0.4 }), dx + s * 1.0, 2.1, F + face * 0.16); add(g, boxG(0.12, 0.2, 0.2), new THREE.MeshStandardMaterial({ color: '#FFE2A8', emissive: '#FFC870', emissiveIntensity: 0.7 }), dx + s * 1.0, 2.16, F + face * 0.16, { cast: false }); }
+  const num = canvasTex(128, 96, (c, w2, h2) => { c.fillStyle = '#1F3A5F'; c.fillRect(0, 0, w2, h2); c.fillStyle = '#F7F2E8'; c.font = '800 70px IT, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(Math.abs(Math.round(x)) % 40 + 2), w2 / 2, h2 / 2 + 4); });
+  const np = add(g, new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshStandardMaterial({ map: num, roughness: 0.5 }), dx - 1.0, 2.55, F + face * 0.07, { cast: false }); if (face < 0) np.rotation.y = Math.PI;
   return g;
 }
+const INTERIORS = ['#F2C9A0', '#C9DDF2', '#F2E3A6', '#E8C6E0'].map((cur) => canvasTex(128, 160, (c, w, h) => {
+  const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3B3550'); gr.addColorStop(1, '#6B5A55'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(255,214,150,0.35)'; c.beginPath(); c.ellipse(w * 0.6, h * 0.35, 40, 30, 0, 0, 7); c.fill();   // a lamp glowing inside
+  c.fillStyle = cur; for (const sx of [0, w - 30]) { c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx + 30, 0); c.quadraticCurveTo(sx + (sx ? 6 : 24), h * 0.6, sx + 30, h); c.lineTo(sx, h); c.fill(); }
+  c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(20, 0); c.lineTo(60, 0); c.lineTo(10, h); c.lineTo(-30, h); c.fill();      // a streak of sky reflection
+}));
+const PANES = INTERIORS.map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.06, metalness: 0.25, envMapIntensity: 1.3 }));
+let wi = 0;
 function window_(g, x, y, F, face, glass, frame, shut, box) {
-  add(g, boxG(1.3, 1.6, 0.1), frame, x, y - 0.1, F + face * 0.05);
-  add(g, boxG(1.05, 1.35, 0.12), glass, x, y + 0.02, F + face * 0.07);
-  add(g, boxG(1.05, 0.06, 0.14), frame, x, y + 0.66, F + face * 0.08, { cast: false });
-  for (const s of [-1, 1]) add(g, boxG(0.45, 1.5, 0.06), std(shut, { roughness: 0.7 }), x + s * 0.92, y - 0.05, F + face * 0.06);
-  if (box) {
-    add(g, boxG(1.4, 0.28, 0.4), std('#8A5A3B'), x, y - 0.4, F + face * 0.25);
-    for (let k = -0.5; k <= 0.51; k += 0.25) add(g, new THREE.SphereGeometry(0.14, 10, 8), std(['#E2504A', '#F2C230', '#F08CB4', '#F7F3E8', '#B04AD9'][Math.round((k + 0.5) * 4) % 5], { roughness: 0.9 }), x + k, y - 0.06, F + face * 0.28);
-  }
+  const zf = (dz) => F + face * dz;
+  add(g, boxG(1.3, 1.6, 0.1), frame, x, y - 0.1, zf(0.05));
+  add(g, boxG(1.05, 1.35, 0.06), PANES[(wi++ * 7 + Math.round(x * 3)) % PANES.length], x, y + 0.02, zf(0.07), { cast: false });
+  add(g, boxG(1.05, 0.06, 0.12), frame, x, y + 0.66, zf(0.1), { cast: false }); add(g, boxG(0.06, 1.35, 0.12), frame, x, y + 0.02, zf(0.1), { cast: false });
+  add(g, boxG(1.55, 0.12, 0.3), frame, x, y - 0.18, zf(0.15));                                   // sill
+  add(g, boxG(1.5, 0.22, 0.16), frame, x, y + 1.42, zf(0.09));                                   // lintel
+  for (const s of [-1, 1]) { add(g, boxG(0.45, 1.5, 0.06), std(shut, { roughness: 0.7 }), x + s * 0.92, y - 0.05, zf(0.06)); for (let k = 0; k < 5; k++) add(g, boxG(0.4, 0.03, 0.08), std(shut, { roughness: 0.6 }), x + s * 0.92, y + 0.12 + k * 0.26, zf(0.09), { cast: false }); }
+  if (box) flowerBox(g, x, y - 0.45, zf(0.3), face);
+}
+const LEAF = std('#3E8A3A', { roughness: 0.85 }), BOXW = std('#7A4F35', { roughness: 0.8 }), FLOWER = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+function flowerBox(g, x, y, z, face) {   // a planter with a mound of leaves and small flowers (merged: two draw calls)
+  add(g, boxG(1.45, 0.3, 0.42), BOXW, x, y, z);
+  const leaves = [], flowers = [], col = new THREE.Color();
+  for (let i = 0; i < 7; i++) leaves.push(new THREE.IcosahedronGeometry(0.2 + 0.05 * Math.sin(i * 3.1 + x), 1).scale(1, 0.75, 0.8).translate(-0.6 + i * 0.2, 0.36 + 0.05 * Math.sin(i * 2.3), 0));
+  const hue = [0.98, 0.12, 0.88, 0.6, 0.02][Math.abs(Math.round(x * 7 + y)) % 5];
+  for (let i = 0; i < 16; i++) { const f = new THREE.IcosahedronGeometry(0.065, 0).translate(-0.62 + (i % 8) * 0.18 + (i > 7 ? 0.09 : 0), 0.46 + (i > 7 ? 0.08 : 0) + 0.04 * Math.sin(i * 5.7), (i % 3 - 1) * 0.1 * face);
+    col.setHSL((hue + (i % 3) * 0.03) % 1, 0.8, i % 4 ? 0.62 : 0.92); const n = f.attributes.position.count, cs = new Float32Array(n * 3); for (let k = 0; k < n; k++) col.toArray(cs, k * 3); f.setAttribute('color', new THREE.BufferAttribute(cs, 3)); flowers.push(f); }
+  add(g, mergeGeometries(leaves), LEAF, x, y, z); add(g, mergeGeometries(flowers.map((f) => f.toNonIndexed ? f.toNonIndexed() : f)), FLOWER, x, y, z, { cast: false });
 }
 function fountain(W, x, z) {
   const g = new THREE.Group(); g.position.set(x, 0.12, z); W.add(g); PROP.fountain = g;
@@ -119,6 +158,25 @@ function fountain(W, x, z) {
   add(g, new THREE.CylinderGeometry(0.85, 0.55, 0.22, 32), stone, 0, 1.95, 0);
   const drop = new THREE.MeshStandardMaterial({ color: '#CFE8F7', roughness: 0.1, transparent: true, opacity: 0.8 });
   g.userData.jets = Array.from({ length: 14 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), drop); g.add(m); return { m, a: i / 14 * 6.283 }; });
+}
+function car(W, x, z, ry, col) {   // a small rounded hatchback, glossy paint
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; W.add(g);
+  const paint = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.35, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.15 });
+  const glass = new THREE.MeshStandardMaterial({ color: '#1E2A38', roughness: 0.05, metalness: 0.7 }), tyre = std('#1B1B1F', { roughness: 0.9 }), chrome = std('#D8D8DC', { metalness: 1, roughness: 0.25 });
+  add(g, new RoundedBoxGeometry(3.9, 0.75, 1.75, 4, 0.28).translate(0, 0.72, 0), paint);
+  add(g, new RoundedBoxGeometry(2.2, 0.62, 1.55, 4, 0.25).translate(-0.25, 1.32, 0), paint);
+  for (const sz of [-1, 1]) add(g, boxG(1.9, 0.44, 0.02), glass, -0.25, 1.12, sz * 0.78, { cast: false });
+  add(g, boxG(0.02, 0.44, 1.3), glass, 0.86, 1.12, 0, { cast: false }); add(g, boxG(0.02, 0.4, 1.3), glass, -1.36, 1.12, 0, { cast: false });
+  for (const sx of [-1.25, 1.25]) for (const sz of [-0.82, 0.82]) { const w = add(g, new THREE.CylinderGeometry(0.34, 0.34, 0.24, 20).rotateX(Math.PI / 2), tyre, sx, 0.34, sz); add(g, new THREE.CylinderGeometry(0.18, 0.18, 0.26, 16).rotateX(Math.PI / 2), chrome, sx, 0.34, sz); }
+  for (const sz of [-0.55, 0.55]) add(g, new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: '#FFF6D8', emissive: '#FFF0C0', emissiveIntensity: 0.4 }), 1.92, 0.8, sz, { cast: false });
+}
+function bunting(W, x) {   // a sagging string of little flags from one side of the street to the other
+  const pts = [], flags = [], col = new THREE.Color(), cols = ['#E2504A', '#F2C230', '#3FA0D8', '#F7F3E8', '#5FB55A', '#E87CB0'];
+  for (let i = 0; i <= 24; i++) { const u = i / 24, z = -6.4 + 12.8 * u; pts.push(V3(x, 7.2 - 1.3 * Math.sin(Math.PI * u), z)); }
+  add(W, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.015, 4), std('#3A3A40'), 0, 0, 0, { cast: false });
+  for (let i = 1; i < 24; i++) { const p = pts[i], f = new THREE.BufferGeometry().setFromPoints([V3(0, 0, -0.2), V3(0, 0, 0.2), V3(0, -0.5, 0)]); f.translate(p.x, p.y, p.z); f.computeVertexNormals();
+    col.set(cols[i % cols.length]); f.setAttribute('color', new THREE.BufferAttribute(new Float32Array([...col.toArray(), ...col.toArray(), ...col.toArray()]), 3)); flags.push(f); }
+  add(W, mergeGeometries(flags), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }), 0, 0, 0);
 }
 function busStop(W, x, z) {
   const g = new THREE.Group(); g.position.set(x, 0.15, z); W.add(g); PROP.bus_stop = g;
@@ -136,9 +194,12 @@ function tree(W, x, z, s, k) {   // stylised, soft-shaded: a trunk and a cluster
   const g = new THREE.Group(); g.position.set(x, 0.1, z); g.scale.setScalar(s); W.add(g);
   add(g, new THREE.CylinderGeometry(0.16, 0.26, 2.6, 10).translate(0, 1.3, 0), std('#6B4A35', { roughness: 0.95 }));
   const c = new THREE.Group(); c.position.y = 2.6; g.add(c);
-  const greens = [['#4E8F3A', '#6FAE4E', '#8CC46A'], ['#3F7F4F', '#5C9E5E', '#7FBF73'], ['#C76B9B', '#E08BB8', '#F2B0D0']][k];
+  const greens = [['#3F7F33', '#5A9E45', '#86C060'], ['#356B44', '#4F8F55', '#7DB86E'], ['#B5578A', '#D879A8', '#F2A8CC']][k];
   const R = (i) => Math.abs(Math.sin(i * 12.9898 + x * 78.233 + z) * 43758.5453) % 1;
-  for (let i = 0; i < 9; i++) { const r = 0.9 + R(i) * 0.7, a = i / 9 * 6.283; add(c, new THREE.IcosahedronGeometry(r, 2), std(greens[i % 3], { roughness: 0.9 }), Math.cos(a) * 0.9 * (i % 3 ? 1 : 0.3), 0.6 + R(i + 9) * 1.4, Math.sin(a) * 0.9 * (i % 3 ? 1 : 0.3)); }
+  for (const a of [0.6, 2.7, 4.6]) { const b = add(g, new THREE.CylinderGeometry(0.05, 0.09, 1.3, 6).translate(0, 0.65, 0), std('#6B4A35', { roughness: 0.95 }), 0, 2.1, 0); b.rotation.set(0.7 * Math.cos(a), 0, 0.7 * Math.sin(a)); }
+  const lumpy = (r, i) => { const geo = new THREE.IcosahedronGeometry(r, 2), p = geo.attributes.position; for (let v = 0; v < p.count; v++) { const n = 1 + 0.16 * Math.sin(p.getX(v) * 5.1 + i) * Math.sin(p.getY(v) * 4.3 + i * 2) * Math.sin(p.getZ(v) * 4.7); p.setXYZ(v, p.getX(v) * n, p.getY(v) * n, p.getZ(v) * n); } geo.computeVertexNormals(); return geo; };
+  for (let i = 0; i < 13; i++) { const r = 0.7 + R(i) * 0.55, a = i / 13 * 6.283 * 2, rad = i < 4 ? 0.3 : 1.05; add(c, lumpy(r, i), std(greens[i % 2], { roughness: 0.9 }), Math.cos(a) * rad, 0.5 + R(i + 9) * 1.7 + (i < 4 ? 1 : 0), Math.sin(a) * rad); }
+  for (let i = 0; i < 5; i++) add(c, lumpy(0.45, i + 20), std(greens[2], { roughness: 0.85 }), -0.8 + R(i + 30) * 0.6, 1.9 + R(i + 40) * 0.9, 0.5 + R(i + 50) * 0.6, { cast: false });   // sunlit tips toward the camera side
   TREES.push({ c, ph: R(3) * 6.28 });
 }
 export function tick(t) {

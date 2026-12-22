@@ -11,7 +11,7 @@ One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats o
    Otherwise read its `next` line: today's story MUST be the one it promised.
 2. Write `episodes/epNNN.json` (copy the shape of `ep001.json`), id +1. Use the spots below; add a prop to `scene.js`
    only if the story cannot happen without it (a Poly Haven model via `tools/fetch_assets.py`, or simple geometry).
-3. `sh make.sh epNNN` → `episodes/epNNN/out/epNNN_short.mp4`, `epNNN_long.mp4`, `thumb.jpg`, `epNNN_long.srt` (~60 min).
+3. `sh make.sh epNNN` → `episodes/epNNN/out/epNNN_short.mp4`, `epNNN_long.mp4`, `thumb.jpg`, `epNNN_long.srt` (~75 min).
 4. Check: Short ≤ 59 s (`ffprobe`). Before the full build, render stills of every beat of the Short from the library dir
    (`node core/render/still.mjs <repo> <t…> --q 'ep=epNNN&fmt=short' --size 1080x1920 --out stills`) and look at them:
    the speaker must be in frame, the camera never inside a tree, the fountain or a wall, nothing covering a face.
@@ -51,6 +51,6 @@ Actions: `walk {who, to, d, face?}`, `look {who, to | at_who}`, `wave`, `cheer`,
 Faces follow the action (panic, happy, flat, closed, annoyed) and mouths move on the character's own lines.
 
 ## Look (fixed)
-Bright afternoon, the sun low from the left (long shadows to the right), soft depth of field, warm grade.
+Bright afternoon, the sun low from the left (long shadows to the right), soft depth of field, warm saturated grade. A dense, lived-in street: flower boxes and curtains in every window, lanterns and house numbers by the doors, bunting across the street, parked cars. Hard cut on every beat (`"cuts": true`) with a slow push-in, close shots (dist 4–5) for lines.
 Captions: Baloo 2, white with a thick dark outline, one or two words at a time in the middle of the Short;
 Bob's lines yellow, the shadow's lilac. Series tag top-left: `MAPLE CORNER · DAY NN`.

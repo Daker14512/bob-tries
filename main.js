@@ -15,20 +15,20 @@ for (const c of [gl, out]) { c.width = W; c.height = H; }
 const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(SHORT ? 46 : 32, W / H, 0.1, 600);
 const sky = await new RGBELoader().loadAsync('assets/sky.hdr'); sky.mapping = THREE.EquirectangularReflectionMapping;
-scene.background = sky; scene.environment = sky; scene.backgroundIntensity = 1.0; scene.environmentIntensity = 0.45;
+scene.background = sky; scene.environment = sky; scene.fog = new THREE.Fog('#D9E6F2', 40, 170); scene.backgroundIntensity = 1.0; scene.environmentIntensity = 0.45;
 const SUN = V3(-0.88, 0.42, 0.14).normalize();   // low afternoon sun from the left: every shadow lies long to the right, on the ground in view
 const SUN_YAW = Math.atan2(SUN.x, SUN.z);
 const AWAY = Math.atan2(-SUN.z, -SUN.x);   // ground direction every shadow points
 const groundY = (x, z) => (x > 2 && x < 24 && z > 7.2 && z < 19.2) ? 0.12 : (Math.abs(z) > 4.1 && Math.abs(z) < 7) || (Math.abs(x) > 4 && Math.abs(x) < 7 && z < -4) ? 0.15 : Math.abs(z) <= 4.1 || (Math.abs(x) < 4 && z < 0) ? 0.002 : 0;
-const sun = new THREE.DirectionalLight('#FFE7C4', 3.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
+const sun = new THREE.DirectionalLight('#FFDFA8', 3.8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target, new THREE.HemisphereLight('#CFE3FF', '#6F8F55', 0.18));
 await build(scene);
-const post = makePost(renderer, scene, camera, W, H, { ssaa: 1 });
+const post = makePost(renderer, scene, camera, W, H, { ssaa: 1, ao: false });
 post.bloom.strength = 0.12; post.bloom.threshold = 1.2;
-Object.assign(post.vig.uniforms, { amt: { value: 0.32 }, warm: { value: 0.25 }, contrast: { value: 0.18 }, sat: { value: 1.12 }, fade: { value: 1 } });
+Object.assign(post.vig.uniforms, { amt: { value: 0.3 }, warm: { value: 0.35 }, contrast: { value: 0.22 }, sat: { value: 1.2 }, fade: { value: 1 } });
 await document.fonts.load('800 96px CAP'); await document.fonts.load('600 30px IT');
 
 const c01 = (x) => Math.max(0, Math.min(1, x)), lerp = (a, b, u) => a + (b - a) * u, sm = (x) => { x = c01(x); return x * x * (3 - 2 * x); };
@@ -137,11 +137,12 @@ function setRig(c, t) {
 // ===================== camera: each beat may cut or glide to [spot, distance, yaw°] or [x, z, distance, yaw°] =====================
 const camKey = (c) => { const [x, z, d, yaw, up] = typeof c[0] === 'string' ? [...SPOT[c[0]], c[1], c[2], c[3]] : c; return { x, z, d, yaw: ((yaw ?? 12) * Math.PI) / 180, up: up ?? 0 }; };   // up: extra camera height (m), to look down at the ground
 const CAMS = [{ t: 0, ...camKey(EP.open || ['center', 42, 8]), dur: 0.01 }];
-for (const b of EP.beats) if (b.cam && b.inc) CAMS.push({ t: b.t0, ...camKey(b.cam), dur: b.cut ? 0.01 : (b.cam_s ?? 1.4) });
+for (const b of EP.beats) if (b.cam && b.inc) CAMS.push({ t: b.t0, ...camKey(b.cam), dur: (b.cut ?? (EP.cuts && !b.cam_s)) ? 0.01 : (b.cam_s ?? 1.4) });   // EP.cuts: a hard cut on every beat, like Shorts
 CAMS.push({ t: END - 0.4, ...camKey(EP.close || ['center', 42, 8]), dur: 2.6 });
 function camAt(t) {
   let { x, z, d, yaw, up } = CAMS[0];
   for (const c of CAMS) if (t >= c.t) { const u = io(seg(t, c.t, c.t + c.dur)); x = lerp(x, c.x, u); z = lerp(z, c.z, u); d = Math.exp(lerp(Math.log(d), Math.log(c.d), u)); yaw = lerp(yaw, c.yaw, u); up = lerp(up, c.up, u); }
+  const last = CAMS.filter((c) => t >= c.t).pop(); if (EP.cuts && last) d *= 1 - 0.07 * sm(seg(t, last.t, last.t + 4));   // a slow push-in inside every shot
   const breathe = 1 + 0.015 * Math.sin(t * 0.35), dd = d * breathe * (SHORT ? 1.05 : 1);
   const look = V3(x, 1.05 + dd * 0.025, z), hgt = 1.25 + dd * 0.16 + up;   // near eye level, like a person filming on the street
   return { pos: V3(x + Math.sin(yaw) * dd, hgt, z + Math.cos(yaw) * dd), look, d: dd };
