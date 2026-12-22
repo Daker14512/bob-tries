@@ -6,6 +6,11 @@ export const LOOKS = {
   bob: { top: '#F2675A', topDark: '#C94A40', hair: 'spikes', hairCol: '#E8742A', freckles: true, iris: '#6B8F3A', pants: '#3D4B6B' },
   nei: { top: '#59C9A5', topDark: '#3E9E80', hair: 'bob', hairCol: '#2A2230', glasses: true, lashes: true, iris: '#3F5E8C', pants: '#5A4A6B' },
   guest: { top: '#F2C230', topDark: '#C99B1E', hair: 'cap', hairCol: '#3F6FD6', pants: '#3D4B6B' },
+  baker: { fit: 0.82, top: '#FFFFFF', topDark: '#E2DCD0', hair: 'chef', hairCol: '#6B4A35', mustache: true, iris: '#6B4A2E', pants: '#3D3B45', scarf: '#D9473A' },
+  granny: { top: '#9B6BB5', topDark: '#7A4F94', hair: 'bun', hairCol: '#D6D6DC', glasses: true, iris: '#6B4A2E', pants: '#6B5A7A' },
+  leo: { top: '#F2C230', topDark: '#C99B1E', hair: 'cap', hairCol: '#2F6FD6', freckles: true, iris: '#3F5E8C', pants: '#3D4B6B' },
+  dot: { top: '#3F6FB5', topDark: '#2E5390', hair: 'mail', hairCol: '#9A4A2E', capCol: '#2E5390', lashes: true, iris: '#6B8F3A', pants: '#2E3E5C', bag: '#8A5A3B' },
+  dog: { kind: 'dog', fur: '#D89A55', furDark: '#A86C34' },
 };
 export const CW = 512, CH = 860;
 // three head-and-face designs to choose from; the body, clothes and poses are shared
@@ -19,7 +24,8 @@ export function setStyle(k) { ST = STYLES[k] || null; }   // canvas size; the fi
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 export function draw(g, L, q) {
   g.clearRect(0, 0, CW, CH);
-  g.save(); g.translate(CW / 2, CH - 20 - q.y * 300);
+  if (L.kind === 'dog') return dog(g, L, q);
+  g.save(); g.translate(CW / 2, CH - 20 - q.y * 300); if (L.fit) g.scale(L.fit, L.fit);   // fit: tall hats stay on the canvas
   if (q.dir < 0) g.scale(-1, 1);
   g.lineCap = 'round'; g.lineJoin = 'round';
   const fill = q.sil ? '#2A1F3D' : null, F = (c) => fill || c;
@@ -55,6 +61,8 @@ export function draw(g, L, q) {
     g.restore();
   }
   body(); g.stroke();
+  if (L.bag && !fill) { g.strokeStyle = '#5A3A22'; g.lineWidth = 12; g.beginPath(); g.moveTo(-70, shY + 10); g.lineTo(80, hipY - 20); g.stroke(); g.fillStyle = L.bag; g.strokeStyle = INK; g.lineWidth = 7; rr(g, 48, hipY - 60, 90, 74, 12); g.fill(); g.stroke(); }
+  if (L.scarf && !fill) { g.fillStyle = L.scarf; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.moveTo(-50, shY - 4); g.lineTo(50, shY - 4); g.lineTo(0, shY + 56); g.closePath(); g.fill(); g.stroke(); }
   arm(1, q.aR + (q.walk ? sw * 0.35 : 0), q.fR);
   // head: a soft squircle
   const HW = ST ? ST.HW : 170, HH = ST ? ST.HH : 150, hy = shY - HH;
@@ -71,7 +79,25 @@ export function draw(g, L, q) {
     g.fill(); if (!fill) { g.stroke(); if (ST?.shine) { g.strokeStyle = 'rgba(255,236,190,0.75)'; g.lineWidth = 10; g.beginPath(); g.moveTo(-HW * 0.65, -HH * 0.78); g.quadraticCurveTo(-HW * 0.25, -HH - 18, HW * 0.2, -HH * 0.92); g.stroke(); } }
   }
   if (L.hair === 'bob' && !fill) { g.fillStyle = L.hairCol; g.beginPath(); g.moveTo(-HW + 6, -30); g.quadraticCurveTo(-HW, -HH - 10, 0, -HH - 12); g.quadraticCurveTo(HW, -HH - 10, HW - 6, -30); g.quadraticCurveTo(60, -78, -HW + 6, -30); g.fill(); if (ST?.shine) { g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 12; g.beginPath(); g.arc(-20, -HH + 40, HW * 0.7, Math.PI * 1.15, Math.PI * 1.45); g.stroke(); } }
-  if (L.hair === 'cap') { g.fillStyle = F(L.hairCol); g.beginPath(); g.ellipse(0, -HH + 26, HW - 8, 64, 0, Math.PI, 0); g.fill(); rr(g, 10, -HH + 16, 190, 26, 13); g.fill(); }
+  if (L.hair === 'chef' && !fill) {   // sideburns, then a tall puffy toque
+    g.fillStyle = L.hairCol; for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * (HW - 14), -HH * 0.25, 22, 50, 0, 0, 7); g.fill(); } }
+  if (L.hair === 'chef') { g.fillStyle = F('#FFFFFF'); g.strokeStyle = F(INK); g.lineWidth = 8; rr(g, -HW * 0.75, -HH - 50, HW * 1.5, 70, 14); g.fill(); g.stroke();
+    for (const [x, y, r] of [[-70, -HH - 95, 62], [70, -HH - 95, 62], [0, -HH - 135, 72]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); }
+    g.beginPath(); g.ellipse(0, -HH - 70, HW * 0.72, 40, 0, 0, 7); g.fill(); }
+  if (L.hair === 'bun') { g.fillStyle = F(L.hairCol); g.strokeStyle = F(INK); g.lineWidth = 8;
+    g.beginPath(); g.arc(0, -HH - 40, 60, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-HW - 6, -HH * 0.1); g.quadraticCurveTo(-HW - 10, -HH - 26, 0, -HH - 24); g.quadraticCurveTo(HW + 10, -HH - 26, HW + 6, -HH * 0.1); g.quadraticCurveTo(HW * 0.5, -HH * 0.7, 0, -HH * 0.62); g.quadraticCurveTo(-HW * 0.5, -HH * 0.7, -HW - 6, -HH * 0.1); g.fill(); g.stroke(); }
+  if (L.hair === 'mail') { g.fillStyle = F(L.hairCol); g.strokeStyle = F(INK); g.lineWidth = 8;
+    g.beginPath(); g.ellipse(-HW - 20, -HH * 0.05, 34, 80, 0.3, 0, 7); g.fill(); g.stroke();   // ponytail
+    g.beginPath(); g.moveTo(-HW - 4, -HH * 0.15); g.quadraticCurveTo(-HW, -HH - 10, 0, -HH - 10); g.quadraticCurveTo(HW, -HH - 10, HW + 4, -HH * 0.15); g.quadraticCurveTo(HW * 0.3, -HH * 0.55, -HW - 4, -HH * 0.15); g.fill(); g.stroke();
+    g.fillStyle = F(L.capCol); g.beginPath(); g.ellipse(0, -HH + 6, HW * 0.92, 66, 0, Math.PI, 0); g.fill(); g.stroke(); rr(g, -20, -HH - 8, HW + 60, 24, 12); g.fill(); g.stroke(); }
+  if (L.hair === 'cap') {   // a baseball cap worn backwards over a few tufts
+    g.fillStyle = F('#6B4A35'); for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * (HW - 20), -HH * 0.35, 26, 40, 0, 0, 7); g.fill(); }
+    g.fillStyle = F(L.hairCol); g.strokeStyle = F(INK); g.lineWidth = 8;
+    g.beginPath(); g.moveTo(-HW - 4, -HH * 0.3); g.quadraticCurveTo(-HW, -HH - 40, 0, -HH - 42); g.quadraticCurveTo(HW, -HH - 40, HW + 4, -HH * 0.3); g.quadraticCurveTo(0, -HH * 0.52, -HW - 4, -HH * 0.3); g.fill(); g.stroke();
+    rr(g, -HW - 70, -HH * 0.42, 110, 26, 13); g.fill(); g.stroke();
+    if (!fill) { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(0, -HH - 40, 12, 0, 7); g.fill(); }
+  }
   if (!fill) face(g, L, q);
   else if (q.eyes > 0.05) {   // a shadow that stood up: two white eyes, nothing else
     g.globalAlpha = q.eyes; g.fillStyle = '#FFFFFF';
@@ -82,6 +108,28 @@ export function draw(g, L, q) {
   }
   g.restore();
   g.restore();
+}
+function dog(g, L, q) {   // a side-on dog: round body, floppy ear, wagging tail, legs that trot; head turns with dir
+  const F = (c) => (q.sil ? '#2A1F3D' : c), lw = 9;
+  g.save(); g.translate(CW / 2, CH - 20 - q.y * 300); if (q.dir < 0) g.scale(-1, 1); g.lineCap = 'round'; g.lineJoin = 'round';
+  const ph = q.walk ? q.ph * 1.6 : 0, wag = Math.sin((q.t || 0) * 14) * 0.5;
+  g.strokeStyle = F(INK); g.lineWidth = lw;
+  for (const [x, o] of [[-70, 0], [-40, Math.PI], [55, Math.PI], [85, 0]]) { g.fillStyle = F(L.furDark); g.beginPath(); g.roundRect(x - 13, -110 + Math.max(0, Math.sin(ph + o)) * -14, 26, 104, 12); g.fill(); g.stroke(); }
+  g.save(); g.translate(-105, -170); g.rotate(-0.9 + wag); g.fillStyle = F(L.fur); g.beginPath(); g.ellipse(0, -40, 13, 48, 0, 0, 7); g.fill(); g.stroke(); g.restore();   // tail
+  g.fillStyle = F(L.fur); g.beginPath(); g.ellipse(0, -160, 120, 70, 0, 0, 7); g.fill(); g.stroke();                       // body
+  if (!q.sil) { g.fillStyle = '#F5E6D0'; g.beginPath(); g.ellipse(20, -128, 70, 32, 0, 0, Math.PI); g.fill(); }
+  g.save(); g.translate(105, -235 + (q.talk || q.think ? Math.sin((q.t || 0) * 9) * 4 : 0));
+  g.fillStyle = F(L.fur); g.beginPath(); g.ellipse(0, 0, 78, 70, 0, 0, 7); g.fill(); g.stroke();                              // head
+  g.beginPath(); g.ellipse(62, 22, 46, 34, 0, 0, 7); g.fill(); g.stroke();                                                  // snout
+  if (!q.sil) {
+    g.fillStyle = INK; g.beginPath(); g.ellipse(102, 8, 16, 12, 0, 0, 7); g.fill();                                          // nose
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(22, -14, 18, 22, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke();
+    g.fillStyle = INK; g.beginPath(); g.arc(28, -10, 10, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(32, -15, 4, 0, 7); g.fill();
+    g.lineWidth = 9; g.beginPath(); g.moveTo(2, -42); g.lineTo(40, q.mood === 'annoyed' ? -36 : -46); g.stroke();
+    if (q.mood === 'happy' || q.talk) { g.fillStyle = '#F07C8A'; g.beginPath(); g.ellipse(70, 56, 14, 20, 0, 0, Math.PI); g.fill(); }
+  }
+  g.fillStyle = F(L.furDark); g.beginPath(); g.ellipse(-38, 10, 26, 58, 0.35, 0, 7); g.fill(); g.lineWidth = lw; g.stroke();   // floppy ear
+  g.restore(); g.restore();
 }
 function face(g, L, q) {
   const m = q.mood || 'calm', look = q.dir < 0 ? -1 : 1, px = 12 * look * (q.lookX ?? 1);
@@ -117,6 +165,7 @@ function face(g, L, q) {
   // brows
   const bt = { panic: [-0.35, -22], annoyed: [0.35, 4], flat: [0, -2], up: [-0.2, -16] }[m] || [0, -8];
   g.lineWidth = ST ? ST.lw + 3 : 11; for (const s of [-1, 1]) { g.save(); g.translate(s * (ST ? ST.es : 58), (ST ? ST.ey - (ST.eye === 'big' ? 72 : 58) : -72) + bt[1]); g.rotate(s * bt[0]); g.beginPath(); g.moveTo(-24, 0); g.lineTo(24, 0); g.stroke(); g.restore(); }
+  if (L.mustache) { g.fillStyle = L.hairCol; for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * 30, 44, 36, 16, sx * -0.25, 0, 7); g.fill(); } }
   // mouth: talking opens and closes with the line
   g.lineWidth = 8; g.fillStyle = '#7A2E3A';
   const open = q.talk > 0 ? q.talk : m === 'panic' ? 0.9 : m === 'happy' ? 0.55 : 0;

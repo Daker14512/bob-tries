@@ -103,7 +103,20 @@ function building(W, x, z, w, h, o) {
   for (const fy of rows) for (let sx = -w / 2 + 1.6; sx <= w / 2 - 1.5; sx += 2.6) window_(g, sx, fy, F, face, glass, frame, shut, true);
   if (o.shop) {   // shop front: big window, striped awning, painted sign
     add(g, boxG(w - 3.2, 2.4, 0.12), frame, -1, 0.5, F + face * 0.06);
-    add(g, boxG(w - 3.5, 2.1, 0.14), glass, -1, 0.65, F + face * 0.08);
+    const shop = canvasTex(1024, 384, (c, W2, H2) => {   // a bakery window: warm light, three shelves of loaves, croissants and buns, a reflection
+      const gr = c.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, '#6B4A35'); gr.addColorStop(1, '#3B2A22'); c.fillStyle = gr; c.fillRect(0, 0, W2, H2);
+      c.fillStyle = 'rgba(255,214,150,0.35)'; for (const x of [200, 520, 840]) { c.beginPath(); c.ellipse(x, 40, 150, 70, 0, 0, 7); c.fill(); }
+      const R = (i) => Math.abs(Math.sin(i * 91.7) * 4375.85) % 1;
+      for (let r = 0; r < 3; r++) { const y = 120 + r * 100; c.fillStyle = '#C9A37A'; c.fillRect(20, y, W2 - 40, 12);
+        for (let i = 0; i < 9; i++) { const x = 70 + i * 105 + R(r * 9 + i) * 20, k = (r + i) % 3;
+          c.strokeStyle = '#5A3418'; c.lineWidth = 4;
+          if (k === 0) { c.fillStyle = '#D8964A'; c.beginPath(); c.ellipse(x, y - 24, 44, 24, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); for (const d of [-18, 0, 18]) { c.moveTo(x + d - 8, y - 38); c.lineTo(x + d + 8, y - 14); } c.stroke(); }
+          if (k === 1) { c.fillStyle = '#E8A85A'; c.beginPath(); c.moveTo(x - 40, y - 8); c.quadraticCurveTo(x, y - 60, x + 40, y - 8); c.quadraticCurveTo(x, y - 24, x - 40, y - 8); c.fill(); c.stroke(); }
+          if (k === 2) { c.fillStyle = '#F2D08A'; for (const d of [-18, 18]) { c.beginPath(); c.arc(x + d, y - 20, 20, 0, 7); c.fill(); c.stroke(); } } } }
+      c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.moveTo(80, 0); c.lineTo(220, 0); c.lineTo(60, H2); c.lineTo(-80, H2); c.fill();
+      c.fillStyle = '#F7E7B8'; c.font = '800 46px IT, serif'; c.textAlign = 'center'; c.fillText('FRESH TODAY', W2 / 2, H2 - 18);
+    });
+    add(g, boxG(w - 3.5, 2.1, 0.14), new THREE.MeshStandardMaterial({ map: shop, roughness: 0.08, metalness: 0.2, envMapIntensity: 0.8 }), -1, 0.65, F + face * 0.08, { recv: false });
     const stripes = canvasTex(512, 64, (c, w2, h2) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? o.awning[1] : o.awning[0]; c.fillRect(i * 32, 0, 32, h2); } });
     stripes.wrapS = THREE.RepeatWrapping;
     const aw = add(g, new THREE.BoxGeometry(w - 0.6, 0.06, 1.8), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.9 }), 0, 3.25, F + face * 0.85); aw.rotation.x = face * 0.35;

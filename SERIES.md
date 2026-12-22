@@ -27,15 +27,20 @@ One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats o
   `fountain`, `bench`). Also `corner`, `street`, `center`, `far_west`, `far_east`.
 - Squash-and-spring props: `fountain`, `bench`, `bus_stop`, `sundial`, `bob_house`, `nei_house`.
 
-## People (`chars.js` `LOOKS`)
-- **Bob**: round head, a full orange mop with three tufts, green eyes, freckles, coral hoodie, blue jeans. Cheerful, overconfident, kind.
-- **Nei**, his neighbour: black bob with a fringe, round glasses, blue eyes, mint sweater. Dry, unimpressed, often the punchline.
-- **Narrator `N`** (British, deadpan): tells most of the story.
-- A guest: a new `cast` entry with `"look": "guest"` (or add a look to `LOOKS`).
-- `ghost: true` makes a 2D shadow character (episode 1): `lying: true` starts it flat on the ground,
-  `stand` peels it up into a dark figure with white eyes, `lie` lays it back down.
-Voices (Kokoro, offline, free): N `bm_fable` 0.95, Bob `am_echo` 1.0, Nei `af_bella`, the shadow `am_onyx` 0.88; others in the episode's `voices`.
-Face design: `"style": "A"` (Soft round: round head, glossy coloured eyes, small nose, full hair with a shine). Keep A for every episode.
+## People (`chars.js` `LOOKS`; face style A for everyone)
+| id | name | look | voice | role |
+|---|---|---|---|---|
+| `bob` | Bob | orange mop, coral hoodie | `am_echo` 1.0 | cheerful, overconfident, says what he shouldn't |
+| `nei` | Nei | black bob, round glasses, mint sweater | `af_bella` 1.0 | dry, unimpressed, the punchline |
+| `baker` | Mr. Bun | chef's toque, moustache, white jacket (cast `scale` 1.28) | `bm_lewis` 0.95 | proud baker, small fibs |
+| `granny` | Granny Rose | grey bun, glasses, purple cardigan (`scale` 0.92) | `bf_emma` 0.9 | sweet, fierce about her croissant |
+| `leo` | Leo | backwards blue cap, yellow tee (`scale` 0.74) | `am_puck` 1.12 | the kid who blurts everything |
+| `dot` | Dot | mail carrier: blue uniform and cap, ponytail, satchel | `af_sarah` 1.0 | brisk, secretly afraid of the dog |
+| `dog` | Biscuit | a small tan dog (side view) | `am_onyx` 0.82 | thinks in a deep, very serious voice |
+| `N` | narrator | | `bm_fable` 0.95 | short bridges only |
+Use 4+ characters per episode. Set the cast's `look` to one of these ids (the id itself works too).
+Thoughts: a beat with `"thought": true` is heard as a thought (bubble over the head, pale-blue slanted caption,
+echo in the mix, mouth closed). Lines a character says aloud have no flag.
 
 ## Format: "What if there were no ___?"
 Every episode asks one question: what would happen if something everyday disappeared or stopped

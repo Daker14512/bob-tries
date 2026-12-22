@@ -48,7 +48,7 @@ const ACT = [];
 for (const b of EP.beats) for (const a of b.do || []) { a.t0 = tAt(a.at ?? 0, b); a.t1 = a.until ? tAt(a.until, BEAT[a.until.split('+')[0]]) : a.t0 + (b.inc ? (a.d ?? DEF[a.a] ?? 1) : 0.01); if (a.t1 <= a.t0) a.t1 = a.t0 + 0.01; ACT.push(a); }   // until: an end anchored to another beat
 ACT.sort((x, y) => x.t0 - y.t0);
 const EV = [];
-for (const b of EP.beats) if (b.inc) EV.push({ t: b.t0, type: 'vo', id: b.id, who: b.who });
+for (const b of EP.beats) if (b.inc) { EV.push({ t: b.t0, type: 'vo', id: b.id, who: b.who, thought: !!b.thought }); if (b.thought) EV.push({ t: b.t0 - 0.05, t1: b.t0 + 0.3, type: 'sym' }); }
 const SFX = { walk: 'steps', jump: 'boing', panic: 'panic', cheer: 'cheer', facepalm: 'slap', shrug: 'shrug', wave: 'sym', squash: 'squash', lie: 'whoosh', stand: 'whoosh' };
 for (const a of ACT) if (SFX[a.a] && a.t1 - a.t0 > 0.02 && !EP.cast[a.who]?.ghost) EV.push({ t: a.t0, t1: a.t1, type: SFX[a.a] });
 EV.push({ t: END, type: 'end' });
@@ -72,6 +72,22 @@ const CAST = Object.entries(EP.cast).map(([id, c]) => {
   return { id, m, sc, lying: !!c.lying, cv, g: cv.getContext('2d'), tex, look: LOOKS[c.look || id] || LOOKS.guest, x0: at[0], z0: at[1], h0: c.face ?? 0, ghost: !!c.ghost, copy: c.copy };
 });
 const CI = Object.fromEntries(CAST.map((c) => [c.id, c]));
+const cloudTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 200; const x = c.getContext('2d');
+  x.fillStyle = '#FFFFFF'; x.strokeStyle = '#2B2233'; x.lineWidth = 8;
+  const blob = () => { x.beginPath(); for (const [cx, cy, r] of [[70, 80, 46], [128, 60, 56], [186, 80, 46], [100, 112, 44], [160, 112, 44]]) { x.moveTo(cx + r, cy); x.arc(cx, cy, r, 0, 7); } };
+  blob(); x.stroke(); blob(); x.fill();
+  for (const [cx, cy, r] of [[60, 160, 16], [36, 186, 10]]) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.stroke(); }
+  x.fillStyle = '#2B2233'; for (const cx of [100, 128, 156]) { x.beginPath(); x.arc(cx, 88, 9, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+for (const c of CAST) { c.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, depthWrite: false })); c.bubble.visible = false; c.bubble.renderOrder = 4; scene.add(c.bubble); }
+function bubble(c, s, t) {   // pops up on the character's own thought lines
+  const b = EP.beats.find((b) => b.inc && b.thought && b.who === c.id && t >= b.t0 - 0.15 && t < b.t0 + b.d - 0.1);
+  if (!b) { c.bubble.visible = false; return; }
+  const k = backOut(seg(t, b.t0 - 0.15, b.t0 + 0.2)) * (1 - sm(seg(t, b.t0 + b.d - 0.35, b.t0 + b.d - 0.1)));
+  const h = (EP.cast[c.id].scale || 1) * HGT * (c.look.kind === 'dog' ? 0.42 : 0.98);
+  const right = V3(camera.matrixWorld.elements[0], 0, camera.matrixWorld.elements[2]).normalize();
+  c.bubble.position.set(s.x, 0.15 + h + 0.35, s.z).addScaledVector(right, 0.45); c.bubble.scale.set(0.95 * k, 0.74 * k, 1); c.bubble.visible = k > 0.02;
+}
 const SHOFF = EP.shadowsOff && EP.shadowsOff.map((sp) => tAt(sp, BEAT[sp.split('+')[0]]));
 for (const c of CAST) if (c.copy) c.copy.t = tAt(c.copy.until, BEAT[c.copy.until.split('+')[0]]);
 
@@ -119,7 +135,7 @@ function pose(c, t) {
   return q;
 }
 function talkAt(c, t) {   // mouth opening while this character's own line plays
-  for (const b of EP.beats) if (b.inc && b.who === c.id && t >= b.t0 && t < b.t0 + VDUR[b.id]) return 0.25 + 0.75 * Math.abs(Math.sin((t - b.t0) * 13) * Math.sin((t - b.t0) * 5.3 + 1));
+  for (const b of EP.beats) if (b.inc && !b.thought && b.who === c.id && t >= b.t0 && t < b.t0 + VDUR[b.id]) return 0.25 + 0.75 * Math.abs(Math.sin((t - b.t0) * 13) * Math.sin((t - b.t0) * 5.3 + 1));
   return 0;
 }
 function setRig(c, t) {
@@ -132,8 +148,9 @@ function setRig(c, t) {
   // which way the drawing faces on screen: the walk/look heading projected onto the camera's right vector
   const right = V3(Math.cos(toCam), 0, -Math.sin(toCam)), dir = Math.cos(s.h) * right.x + Math.sin(s.h) * right.z;
   if (c.sc) { c.sc.position.copy(c.m.position); c.sc.rotation.set(0, SUN_YAW, 0); }
-  draw(c.g, c.look, { ...q, lie: 0, walk: !!s.walking, ph: s.walking ? s.walking.ph : 0, dir: c.ghost ? 1 : dir < -0.15 ? -1 : 1, lookX: Math.min(1, Math.abs(dir) * 2 + 0.2), talk: talkAt(c, t), sil: c.ghost, eyes: c.ghost ? 1 - q.lie : 0 });
+  draw(c.g, c.look, { ...q, lie: 0, walk: !!s.walking, ph: s.walking ? s.walking.ph : 0, dir: c.ghost ? 1 : dir < -0.15 ? -1 : 1, lookX: Math.min(1, Math.abs(dir) * 2 + 0.2), talk: talkAt(c, t), t, sil: c.ghost, eyes: c.ghost ? 1 - q.lie : 0 });
   c.tex.needsUpdate = true;
+  bubble(c, s, t);
   return s;
 }
 
@@ -158,8 +175,8 @@ function captions(t) {
   const ch = chunks(b.text), tot = ch.reduce((s, c) => s + c.length + 3, 0), span = VDUR[b.id];
   let acc = 0, i = ch.length - 1; for (let k = 0; k < ch.length; k++) { acc += ch[k].length + 3; if (t < b.t0 + span * acc / tot) { i = k; break; } }
   const st = b.t0 + span * ch.slice(0, i).reduce((s, c) => s + c.length + 3, 0) / tot, pop = 0.82 + 0.18 * backOut(seg(t, st, st + 0.18));
-  const size = SHORT ? 92 : 64, y = SHORT ? H * 0.64 : H - 120, col = b.who === 'N' ? '#FFFFFF' : b.who === 'shadow' ? '#C9B8FF' : '#FFE15A';
-  g2.save(); g2.translate(W / 2, y); g2.scale(pop, pop); g2.font = `800 ${size}px CAP, IT, sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round';
+  const size = SHORT ? 92 : 64, y = SHORT ? H * 0.64 : H - 120, col = b.thought ? '#A8DCFF' : b.who === 'N' ? '#FFFFFF' : b.who === 'shadow' ? '#C9B8FF' : '#FFE15A';
+  g2.save(); g2.translate(W / 2, y); g2.scale(pop, pop); if (b.thought) g2.transform(1, 0, -0.18, 1, 0, 0); g2.font = `800 ${size}px CAP, IT, sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round';
   g2.lineWidth = size * 0.22; g2.strokeStyle = '#111018'; g2.strokeText(ch[i], 0, 0); g2.fillStyle = col; g2.fillText(ch[i], 0, 0); g2.restore();
 }
 function hud(t) {   // series tag, top-left; end card

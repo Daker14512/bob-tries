@@ -1,10 +1,10 @@
-"""Maple Corner — mix for one episode and format: .venv/bin/python mix.py <ep> <long|short>  (run with the library's venv)
+"""Bob Tries — mix for one episode and format: .venv/bin/python mix.py <ep> <long|short>  (run with the library's venv)
 Reads episodes/<ep>/events_<fmt>.json and episodes/<ep>/voice/*.wav → episodes/<ep>/out/mix_<fmt>.wav
 Score: a light comic pizzicato + marimba loop in D (112 bpm) that ducks under every line; foley follows the picture events."""
 import json, os, sys
 import numpy as np, soundfile as sf
 from scipy.signal import resample_poly
-LIB = os.environ.get('LIB', os.path.expanduser('~/lemo-opuscar')); sys.path.insert(0, LIB)
+LIB = os.environ.get('LIB', '/home/user/lemo-opuscar-main'); sys.path.insert(0, LIB)
 from core.audio import sampler as S
 from core.audio.sfx import SR, bp, lp, add, compress, limit, click, whoosh, pop, thump, step, noise, norm, t_
 
@@ -71,6 +71,8 @@ for e in at('panic'):
 vo = np.zeros((N, 2))
 for e in at('vo'):
     x, sr = sf.read(f'{D}/voice/{e["id"]}.wav'); x = x.mean(1) if x.ndim > 1 else x; x = resample_poly(x, SR, sr) if sr != SR else x
+    if e.get('thought'):   # a thought: a little echo and a softer top, as if heard inside a head
+        x = lp(x, 6000); d1, d2 = int(.11 * SR), int(.23 * SR); y = np.concatenate([x, np.zeros(d2)]); y[d1:d1 + len(x)] += .32 * x; y[d2:d2 + len(x)] += .16 * x; x = y
     add(vo, compress(x, thr=.2, ratio=3), e['t'], 1., 0)
 rms = lambda z: np.sqrt(np.mean(z ** 2) + 1e-12)
 venv = np.convolve(np.abs(vo).max(1), np.ones(int(.25 * SR)) / int(.25 * SR), 'same'); duck = (1 - .5 * np.clip(venv / venv.max() * 4, 0, 1))[:, None]
