@@ -28,13 +28,14 @@ One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats o
 - Squash-and-spring props: `fountain`, `bench`, `bus_stop`, `bob_house`, `nei_house`.
 
 ## People (`chars.js` `LOOKS`)
-- **Bob**: squircle head, orange spiky hair, freckles, coral hoodie. Cheerful, overconfident, kind.
-- **Nei**, his neighbour: black bob, round glasses, mint sweater. Dry, unimpressed, often the punchline.
+- **Bob**: round head, a full orange mop with three tufts, green eyes, freckles, coral hoodie, blue jeans. Cheerful, overconfident, kind.
+- **Nei**, his neighbour: black bob with a fringe, round glasses, blue eyes, mint sweater. Dry, unimpressed, often the punchline.
 - **Narrator `N`** (British, deadpan): tells most of the story.
 - A guest: a new `cast` entry with `"look": "guest"` (or add a look to `LOOKS`).
 - `ghost: true` makes a 2D shadow character (episode 1): `lying: true` starts it flat on the ground,
   `stand` peels it up into a dark figure with white eyes, `lie` lays it back down.
-Voices (Kokoro, offline, free): N `bm_george` 0.95, Bob `am_puck`, Nei `af_bella`; others in the episode's `voices`.
+Voices (Kokoro, offline, free): N `bm_fable` 0.95, Bob `am_echo` 1.0, Nei `af_bella`, the shadow `am_onyx` 0.88; others in the episode's `voices`.
+Face design: `"style": "A"` (Soft round: round head, glossy coloured eyes, small nose, full hair with a shine). Keep A for every episode.
 
 ## Story shape
 18–26 beats; long cut 60–80 s, Short 45–57 s. Hook in the first line → a small problem on the corner → it grows in

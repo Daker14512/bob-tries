@@ -15,6 +15,7 @@ PY
 [ -f "$D/voice/dur.json" ] && [ "$D/voice/dur.json" -nt "$HERE/episodes/$EP.json" ] || (cd "$LIB" && "$PY" core/tts/tts.py "$D/voice/lines.json" "$D/voice")
 cd "$LIB"
 for F in ${FMTS:-long short}; do
+  case $F in long|short) ;; *) continue ;; esac   # FMTS=none: voice only
   SZ=1920x1080; [ $F = short ] && SZ=1080x1920
   node core/render/events.mjs "$HERE" --size $SZ --q "ep=$EP&fmt=$F" --out "$D/events_$F.json"
   node core/render/video.mjs "$HERE" --size $SZ --q "ep=$EP&fmt=$F" --fps 30 --workers $WK --out "$D/out/video_$F.mp4"

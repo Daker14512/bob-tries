@@ -3,11 +3,19 @@
 // draw(g, look, q): look = character design; q = { aL, aR, fL, fR, y, tilt, walk, ph, mood, talk, dir, sil }
 const INK = '#2B2233', SKIN = '#FBE3CC';
 export const LOOKS = {
-  bob: { top: '#F2675A', topDark: '#C94A40', hair: 'spikes', hairCol: '#E8742A', freckles: true, pants: '#3D4B6B' },
-  nei: { top: '#59C9A5', topDark: '#3E9E80', hair: 'bob', hairCol: '#2A2230', glasses: true, pants: '#5A4A6B' },
+  bob: { top: '#F2675A', topDark: '#C94A40', hair: 'spikes', hairCol: '#E8742A', freckles: true, iris: '#6B8F3A', pants: '#3D4B6B' },
+  nei: { top: '#59C9A5', topDark: '#3E9E80', hair: 'bob', hairCol: '#2A2230', glasses: true, lashes: true, iris: '#3F5E8C', pants: '#5A4A6B' },
   guest: { top: '#F2C230', topDark: '#C99B1E', hair: 'cap', hairCol: '#3F6FD6', pants: '#3D4B6B' },
 };
-export const CW = 512, CH = 768;   // canvas size; the figure stands on the bottom edge
+export const CW = 512, CH = 860;
+// three head-and-face designs to choose from; the body, clothes and poses are shared
+export const STYLES = {
+  A: { name: 'Soft round', HW: 160, HH: 158, R: 158, lw: 8, eye: 'glossy', ey: -2, es: 62, nose: true, shine: true },
+  B: { name: 'Bean eyes', HW: 140, HH: 172, R: 120, lw: 9, eye: 'bean', ey: -18, es: 50, nose: false, shine: true },
+  C: { name: 'Big eyes', HW: 175, HH: 150, R: 110, lw: 8, eye: 'big', ey: -6, es: 64, nose: false, shine: true },
+};
+let ST = null;   // null: the original squircle face
+export function setStyle(k) { ST = STYLES[k] || null; }   // canvas size; the figure stands on the bottom edge
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 export function draw(g, L, q) {
   g.clearRect(0, 0, CW, CH);
@@ -42,19 +50,27 @@ export function draw(g, L, q) {
   g.fillStyle = F(L.top); g.strokeStyle = F(INK); g.lineWidth = 10; body(); g.fill();
   if (!fill) {
     g.save(); body(); g.clip(); g.fillStyle = 'rgba(40,20,60,0.16)'; g.fillRect(30, shY - 40, 120, 260); g.fillStyle = L.topDark; g.fillRect(-120, hipY - 8, 240, 40);
-    if (L.hair === 'spikes') { g.strokeStyle = L.topDark; g.lineWidth = 7; rr(g, -52, hipY - 92, 104, 52, 14); g.stroke(); g.lineWidth = 5; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 22, shY + 4); g.lineTo(s * 26, shY + 70); g.stroke(); } }
+      if (L.hair === 'spikes') { g.strokeStyle = L.topDark; g.lineWidth = 7; rr(g, -52, hipY - 92, 104, 52, 14); g.stroke(); g.lineWidth = 5; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 22, shY + 4); g.lineTo(s * 26, shY + 70); g.stroke(); } }
     else { g.strokeStyle = '#FFFFFF'; g.lineWidth = 12; g.beginPath(); g.moveTo(-104, hipY - 70); g.lineTo(104, hipY - 70); g.stroke(); g.fillStyle = L.topDark; g.beginPath(); g.ellipse(0, shY + 2, 54, 20, 0, 0, Math.PI); g.fill(); }
     g.restore();
   }
   body(); g.stroke();
   arm(1, q.aR + (q.walk ? sw * 0.35 : 0), q.fR);
   // head: a soft squircle
-  const hy = shY - 150, HW = 170, HH = 150;
+  const HW = ST ? ST.HW : 170, HH = ST ? ST.HH : 150, hy = shY - HH;
   g.save(); g.translate(0, hy); g.rotate(q.tilt * 0.5);
   if (L.hair === 'bob' && !fill) { g.fillStyle = L.hairCol; rr(g, -HW - 14, -HH - 16, 2 * HW + 28, HH * 1.75, 80); g.fill(); }
-  g.fillStyle = F(SKIN); g.strokeStyle = F(INK); g.lineWidth = 10; rr(g, -HW, -HH, 2 * HW, 2 * HH, 120); g.fill(); g.stroke();
-  if (L.hair === 'spikes') { g.fillStyle = F(L.hairCol); g.beginPath(); g.moveTo(-120, -HH + 34); [[-95, -HH - 70], [-55, -HH + 10], [-5, -HH - 95], [35, -HH + 8], [90, -HH - 62], [125, -HH + 36]].forEach(([x, y]) => g.lineTo(x, y)); g.quadraticCurveTo(0, -HH - 18, -120, -HH + 34); g.fill(); if (!fill) { g.lineWidth = 8; g.stroke(); } }
-  if (L.hair === 'bob' && !fill) { g.fillStyle = L.hairCol; g.beginPath(); g.moveTo(-HW + 6, -30); g.quadraticCurveTo(-HW, -HH - 10, 0, -HH - 12); g.quadraticCurveTo(HW, -HH - 10, HW - 6, -30); g.quadraticCurveTo(60, -78, -HW + 6, -30); g.fill(); }
+  g.fillStyle = F(SKIN); g.strokeStyle = F(INK); g.lineWidth = 10; rr(g, -HW, -HH, 2 * HW, 2 * HH, ST ? Math.min(ST.R, HW, HH) : 120); g.fill(); g.lineWidth = ST ? ST.lw + 2 : 10; g.stroke();
+  if (ST && !fill) { g.save(); rr(g, -HW, -HH, 2 * HW, 2 * HH, Math.min(ST.R, HW, HH)); g.clip(); g.fillStyle = 'rgba(200,120,100,0.13)'; g.beginPath(); g.ellipse(HW * 0.55, HH * 0.35, HW * 0.75, HH * 1.1, 0, 0, 7); g.fill(); g.restore(); }
+  if (L.hair === 'spikes') {   // a full mop of hair: covers the top of the head, a fringe, three tufts flicking up
+    g.fillStyle = F(L.hairCol); g.strokeStyle = F(INK); g.lineWidth = ST ? ST.lw : 8;
+    g.beginPath(); g.moveTo(-HW - 8, -HH * 0.18);
+    g.quadraticCurveTo(-HW - 14, -HH - 20, -HW * 0.35, -HH - 34); g.lineTo(-HW * 0.45, -HH - 92); g.lineTo(-HW * 0.08, -HH - 40); g.lineTo(HW * 0.1, -HH - 110); g.lineTo(HW * 0.32, -HH - 36); g.lineTo(HW * 0.62, -HH - 80); g.lineTo(HW * 0.66, -HH - 22);
+    g.quadraticCurveTo(HW + 16, -HH - 8, HW + 8, -HH * 0.18);
+    g.quadraticCurveTo(HW * 0.6, -HH * 0.62, HW * 0.15, -HH * 0.48); g.quadraticCurveTo(-HW * 0.2, -HH * 0.72, -HW * 0.45, -HH * 0.46); g.quadraticCurveTo(-HW * 0.8, -HH * 0.6, -HW - 8, -HH * 0.18); g.closePath();
+    g.fill(); if (!fill) { g.stroke(); if (ST?.shine) { g.strokeStyle = 'rgba(255,236,190,0.75)'; g.lineWidth = 10; g.beginPath(); g.moveTo(-HW * 0.65, -HH * 0.78); g.quadraticCurveTo(-HW * 0.25, -HH - 18, HW * 0.2, -HH * 0.92); g.stroke(); } }
+  }
+  if (L.hair === 'bob' && !fill) { g.fillStyle = L.hairCol; g.beginPath(); g.moveTo(-HW + 6, -30); g.quadraticCurveTo(-HW, -HH - 10, 0, -HH - 12); g.quadraticCurveTo(HW, -HH - 10, HW - 6, -30); g.quadraticCurveTo(60, -78, -HW + 6, -30); g.fill(); if (ST?.shine) { g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 12; g.beginPath(); g.arc(-20, -HH + 40, HW * 0.7, Math.PI * 1.15, Math.PI * 1.45); g.stroke(); } }
   if (L.hair === 'cap') { g.fillStyle = F(L.hairCol); g.beginPath(); g.ellipse(0, -HH + 26, HW - 8, 64, 0, Math.PI, 0); g.fill(); rr(g, 10, -HH + 16, 190, 26, 13); g.fill(); }
   if (!fill) face(g, L, q);
   else if (q.eyes > 0.05) {   // a shadow that stood up: two white eyes, nothing else
@@ -75,18 +91,32 @@ function face(g, L, q) {
   // eyes
   g.lineWidth = 7; g.strokeStyle = INK;
   for (const s of [-1, 1]) {
-    const ex = s * 58, ey = -14;
+    const ex = s * (ST ? ST.es : 58), ey = ST ? ST.ey : -14;
     if (m === 'happy' || m === 'closed') { g.beginPath(); m === 'happy' ? g.arc(ex, ey + 12, 24, Math.PI * 1.15, Math.PI * 1.85) : (g.moveTo(ex - 24, ey + 4), g.lineTo(ex + 24, ey + 4)); g.lineWidth = 9; g.stroke(); g.lineWidth = 7; continue; }
     const big = m === 'panic' ? 1.25 : 1, pr = m === 'panic' ? 11 : 17;
+    if (ST?.eye === 'bean') { g.fillStyle = INK; g.beginPath(); g.ellipse(ex + px * 0.5, ey, 15 * big, 27 * big, 0, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + px * 0.5 + 5, ey - 11, 6, 0, 7); g.fill(); continue; }
+    if (ST?.eye === 'glossy' || ST?.eye === 'big') {
+      const k = ST.eye === 'big' ? 1.25 : 1, iris = L.iris || '#6B4A2E';
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(ex, ey, 32 * k * big, 38 * k * big, 0, 0, 7); g.fill(); g.lineWidth = ST.lw; g.stroke();
+      g.save(); g.beginPath(); g.ellipse(ex, ey, 32 * k * big, 38 * k * big, 0, 0, 7); g.clip();
+      g.fillStyle = iris; g.beginPath(); g.arc(ex + px, ey + 6, (m === 'panic' ? 14 : 24) * k, 0, 7); g.fill();
+      g.fillStyle = INK; g.beginPath(); g.arc(ex + px, ey + 6, (m === 'panic' ? 8 : 13) * k, 0, 7); g.fill();
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + px + 9 * k, ey - 4, 8 * k, 0, 7); g.fill(); g.beginPath(); g.arc(ex + px - 8 * k, ey + 16, 3.5 * k, 0, 7); g.fill();
+      g.restore();
+      if (ST.eye === 'big') { g.lineWidth = ST.lw + 3; g.beginPath(); g.ellipse(ex, ey, 32 * k * big, 38 * k * big, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); if (L.lashes) for (const d of [0.15, 0.32]) { g.beginPath(); const a2 = Math.PI * (s > 0 ? 1.92 - d : 1.08 + d); g.moveTo(ex + Math.cos(a2) * 38, ey + Math.sin(a2) * 46); g.lineTo(ex + Math.cos(a2) * 52, ey + Math.sin(a2) * 58); g.stroke(); } }
+      if (m === 'flat') { g.fillStyle = SKIN; g.fillRect(ex - 44, ey - 56, 88, 50); g.lineWidth = ST.lw; g.beginPath(); g.moveTo(ex - 36, ey - 6); g.lineTo(ex + 36, ey - 6); g.stroke(); }
+      continue;
+    }
     g.fillStyle = '#FFFFFF'; g.beginPath(); g.ellipse(ex, ey, 30 * big, 40 * big, 0, 0, 7); g.fill(); g.stroke();
     g.fillStyle = INK; g.beginPath(); g.arc(ex + px, ey + 6, pr, 0, 7); g.fill();
     g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + px + 6, ey - 2, 5, 0, 7); g.fill();
     if (m === 'flat') { g.fillStyle = SKIN; g.fillRect(ex - 34, ey - 46, 68, 38); g.beginPath(); g.moveTo(ex - 32, ey - 8); g.lineTo(ex + 32, ey - 8); g.stroke(); }
   }
-  if (L.glasses) { g.lineWidth = 6; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 58, -12, 44, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(-14, -16); g.lineTo(14, -16); g.stroke(); }
+  if (ST?.nose) { g.fillStyle = 'rgba(200,110,90,0.5)'; g.beginPath(); g.ellipse(0, 30, 12, 8, 0, 0, 7); g.fill(); }
+  if (L.glasses) { g.lineWidth = 6; const es = ST ? ST.es : 58, gy = ST ? ST.ey : -12, gr = ST?.eye === 'big' ? 54 : 46; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * es, gy, gr, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(-14, -16); g.lineTo(14, -16); g.stroke(); }
   // brows
   const bt = { panic: [-0.35, -22], annoyed: [0.35, 4], flat: [0, -2], up: [-0.2, -16] }[m] || [0, -8];
-  g.lineWidth = 11; for (const s of [-1, 1]) { g.save(); g.translate(s * 58, -72 + bt[1]); g.rotate(s * bt[0]); g.beginPath(); g.moveTo(-24, 0); g.lineTo(24, 0); g.stroke(); g.restore(); }
+  g.lineWidth = ST ? ST.lw + 3 : 11; for (const s of [-1, 1]) { g.save(); g.translate(s * (ST ? ST.es : 58), (ST ? ST.ey - (ST.eye === 'big' ? 72 : 58) : -72) + bt[1]); g.rotate(s * bt[0]); g.beginPath(); g.moveTo(-24, 0); g.lineTo(24, 0); g.stroke(); g.restore(); }
   // mouth: talking opens and closes with the line
   g.lineWidth = 8; g.fillStyle = '#7A2E3A';
   const open = q.talk > 0 ? q.talk : m === 'panic' ? 0.9 : m === 'happy' ? 0.55 : 0;

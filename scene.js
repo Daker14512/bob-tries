@@ -19,7 +19,7 @@ function pbr(name, rep = [1, 1], o = {}) {   // a Poly Haven texture set as a st
 }
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
 function add(parent, geo, mat, x = 0, y = 0, z = 0, o = {}) {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = o.cast ?? true; m.receiveShadow = true;
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = o.cast ?? true; m.receiveShadow = o.recv ?? true;
   if (o.ry) m.rotation.y = o.ry; parent.add(m); return m;
 }
 const boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
@@ -129,14 +129,20 @@ const INTERIORS = ['#F2C9A0', '#C9DDF2', '#F2E3A6', '#E8C6E0'].map((cur) => canv
 }));
 const PANES = INTERIORS.map((map) => new THREE.MeshStandardMaterial({ map, roughness: 0.06, metalness: 0.25, envMapIntensity: 1.3 }));
 let wi = 0;
+const SHUT = {};
+function shutterMat(col) {
+  if (!SHUT[col]) { const t = canvasTex(64, 256, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); for (let y = 10; y < h - 6; y += 16) { c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(6, y + 9, w - 12, 5); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(6, y, w - 12, 3); } c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); });
+    SHUT[col] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }); }
+  return SHUT[col];
+}
 function window_(g, x, y, F, face, glass, frame, shut, box) {
   const zf = (dz) => F + face * dz;
   add(g, boxG(1.3, 1.6, 0.1), frame, x, y - 0.1, zf(0.05));
-  add(g, boxG(1.05, 1.35, 0.06), PANES[(wi++ * 7 + Math.round(x * 3)) % PANES.length], x, y + 0.02, zf(0.07), { cast: false });
+  add(g, boxG(1.05, 1.35, 0.06), PANES[(wi++ * 7 + Math.round(x * 3)) % PANES.length], x, y + 0.02, zf(0.07), { cast: false, recv: false });   // no self-shadow on glass: it shimmered
   add(g, boxG(1.05, 0.06, 0.12), frame, x, y + 0.66, zf(0.1), { cast: false }); add(g, boxG(0.06, 1.35, 0.12), frame, x, y + 0.02, zf(0.1), { cast: false });
   add(g, boxG(1.55, 0.12, 0.3), frame, x, y - 0.18, zf(0.15));                                   // sill
   add(g, boxG(1.5, 0.22, 0.16), frame, x, y + 1.42, zf(0.09));                                   // lintel
-  for (const s of [-1, 1]) { add(g, boxG(0.45, 1.5, 0.06), std(shut, { roughness: 0.7 }), x + s * 0.92, y - 0.05, zf(0.06)); for (let k = 0; k < 5; k++) add(g, boxG(0.4, 0.03, 0.08), std(shut, { roughness: 0.6 }), x + s * 0.92, y + 0.12 + k * 0.26, zf(0.09), { cast: false }); }
+  for (const s of [-1, 1]) add(g, boxG(0.45, 1.5, 0.06), shutterMat(shut), x + s * 0.92, y - 0.05, zf(0.06));   // louvres are painted in a mipmapped texture: real slats were thinner than a pixel and flickered
   if (box) flowerBox(g, x, y - 0.45, zf(0.3), face);
 }
 const LEAF = std('#3E8A3A', { roughness: 0.85 }), BOXW = std('#7A4F35', { roughness: 0.8 }), FLOWER = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });

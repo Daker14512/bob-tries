@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { makePost } from '/core/three/post.js';
 import { build, tick, SPOT, PROP, V3 } from './scene.js';
-import { draw, LOOKS, CW, CH } from './chars.js';
+import { draw, LOOKS, CW, CH, setStyle } from './chars.js';
 
 const Q = new URLSearchParams(location.search), EPID = Q.get('ep') || 'ep001', SHORT = Q.get('fmt') === 'short';
 const W = SHORT ? 1080 : 1920, H = SHORT ? 1920 : 1080;
 const EP = await (await fetch(`episodes/${EPID}.json`)).json();
 const VDUR = await (await fetch(`episodes/${EPID}/voice/dur.json`)).json();
+setStyle(EP.style || 'A');   // the cast's face design (chars.js STYLES)
 const gl = document.getElementById('gl'), out = document.getElementById('c'), g2 = out.getContext('2d');
 for (const c of [gl, out]) { c.width = W; c.height = H; }
 const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: false, preserveDrawingBuffer: true });
@@ -53,7 +54,7 @@ for (const a of ACT) if (SFX[a.a] && a.t1 - a.t0 > 0.02 && !EP.cast[a.who]?.ghos
 EV.push({ t: END, type: 'end' });
 
 // ===================== cast: canvas billboards that cast real shadows =====================
-const HGT = 1.85;   // metres from shoe to the top of the head
+const HGT = 2.07;   // metres from shoe to the top of the head
 const CAST = Object.entries(EP.cast).map(([id, c]) => {
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -144,7 +145,7 @@ function camAt(t) {
   for (const c of CAMS) if (t >= c.t) { const u = io(seg(t, c.t, c.t + c.dur)); x = lerp(x, c.x, u); z = lerp(z, c.z, u); d = Math.exp(lerp(Math.log(d), Math.log(c.d), u)); yaw = lerp(yaw, c.yaw, u); up = lerp(up, c.up, u); }
   const last = CAMS.filter((c) => t >= c.t).pop(); if (EP.cuts && last) d *= 1 - 0.07 * sm(seg(t, last.t, last.t + 4));   // a slow push-in inside every shot
   const breathe = 1 + 0.015 * Math.sin(t * 0.35), dd = d * breathe * (SHORT ? 1.05 : 1);
-  const look = V3(x, 1.05 + dd * 0.025, z), hgt = 1.25 + dd * 0.16 + up;   // near eye level, like a person filming on the street
+  const look = V3(x, 1.22 + dd * 0.025, z), hgt = 1.25 + dd * 0.16 + up;   // near eye level, like a person filming on the street
   return { pos: V3(x + Math.sin(yaw) * dd, hgt, z + Math.cos(yaw) * dd), look, d: dd };
 }
 
