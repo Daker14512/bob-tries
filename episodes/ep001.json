@@ -123,7 +123,7 @@
    "text": "What if everyone could hear your thoughts?",
    "short": true,
    "do": [],
-   "hold": 3.0,
+   "hold": 2.9,
    "cam": [
     -9,
     -5,
@@ -134,69 +134,70 @@
   },
   {
    "id": "b02",
-   "who": "N",
-   "text": "Maple Corner found out at the bakery.",
-   "short": true,
-   "do": [],
-   "cam": [
-    -8.3,
-    -5.4,
-    8,
-    10,
-    1.4
-   ]
-  },
-  {
-   "id": "b03",
-   "who": "baker",
-   "text": "Good morning! Fresh bread, baked today!",
+   "who": "bob",
+   "text": "I really hope that never happens.",
    "short": true,
    "do": [
     {
-     "a": "wave",
-     "who": "baker",
-     "at": 0.2,
-     "d": 1.6
+     "a": "tap",
+     "who": "bob",
+     "at": 0,
+     "d": 2.2
     }
    ],
+   "thought": true,
    "cam": [
-    -8.3,
-    -5.5,
-    4.8,
-    8,
+    -6.6,
+    -4.8,
+    4.4,
+    10,
     0
    ]
   },
   {
-   "id": "b04",
-   "who": "baker",
-   "text": "It's from yesterday.",
+   "id": "b03",
+   "who": "nei",
+   "text": "Bob. It's happening.",
    "short": true,
    "do": [],
-   "thought": true,
-   "hold": 2.0,
+   "hold": 1.6,
    "cam": [
-    -8.3,
-    -5.5,
-    4.8,
-    8,
+    -6.0,
+    -4.85,
+    5.6,
+    2,
+    0.4
+   ]
+  },
+  {
+   "id": "b04",
+   "who": "bob",
+   "text": "...How much did you hear?",
+   "short": true,
+   "do": [
+    {
+     "a": "look",
+     "who": "bob",
+     "at": 0,
+     "d": 0.3,
+     "at_who": "nei"
+    }
+   ],
+   "cam": [
+    -6.6,
+    -4.8,
+    4.2,
+    10,
     0
    ]
   },
   {
    "id": "b05",
    "who": "granny",
-   "text": "YESTERDAY?!",
+   "text": "Everything, dear.",
    "short": true,
-   "do": [
-    {
-     "a": "panic",
-     "who": "granny",
-     "at": 0,
-     "d": 1.3
-    }
-   ],
-   "hold": 1.6,
+   "do": [],
+   "hold": 1.4,
    "cam": [
     -11.6,
     -4.6,
@@ -208,13 +209,13 @@
   {
    "id": "b06",
    "who": "baker",
-   "text": "I didn't say that!",
+   "text": "Fresh bread! Baked today!",
    "short": true,
    "do": [
     {
-     "a": "panic",
+     "a": "wave",
      "who": "baker",
-     "at": 0,
+     "at": 0.1,
      "d": 1.4
     }
    ],
@@ -228,27 +229,44 @@
   },
   {
    "id": "b07",
-   "who": "nei",
-   "text": "You thought it. Loudly.",
+   "who": "baker",
+   "text": "Baked Tuesday.",
    "short": true,
-   "do": [
-    {
-     "a": "shrug",
-     "who": "nei",
-     "at": 0.2,
-     "d": 1.6
-    }
-   ],
+   "do": [],
+   "thought": true,
+   "hold": 1.6,
    "cam": [
-    -5.4,
-    -4.9,
-    4.2,
-    -12,
+    -8.3,
+    -5.5,
+    4.8,
+    8,
     0
    ]
   },
   {
    "id": "b08",
+   "who": "granny",
+   "text": "It's THURSDAY!",
+   "short": true,
+   "do": [
+    {
+     "a": "panic",
+     "who": "granny",
+     "at": 0,
+     "d": 1.3
+    }
+   ],
+   "hold": 1.5,
+   "cam": [
+    -11.6,
+    -4.6,
+    4.4,
+    -8,
+    0
+   ]
+  },
+  {
+   "id": "b09",
    "who": "bob",
    "text": "Don't think about Nei. Don't think about Nei.",
    "short": true,
@@ -270,47 +288,9 @@
    ]
   },
   {
-   "id": "b09",
-   "who": "nei",
-   "text": "...Bob?",
-   "short": true,
-   "do": [
-    {
-     "a": "look",
-     "who": "nei",
-     "at": 0,
-     "d": 0.3,
-     "at_who": "bob"
-    }
-   ],
-   "hold": 1.3,
-   "cam": [
-    -6.0,
-    -4.85,
-    5.6,
-    2,
-    0.4
-   ]
-  },
-  {
    "id": "b10",
-   "who": "bob",
-   "text": "She looks really nice today.",
-   "short": true,
-   "do": [],
-   "thought": true,
-   "cam": [
-    -6.0,
-    -4.85,
-    5.6,
-    2,
-    0.4
-   ]
-  },
-  {
-   "id": "b11",
    "who": "nei",
-   "text": "He thinks I look nice?",
+   "text": "He's thinking about me?",
    "short": true,
    "do": [
     {
@@ -330,7 +310,7 @@
    ]
   },
   {
-   "id": "b12",
+   "id": "b11",
    "who": "N",
    "text": "Awkward.",
    "short": true,
@@ -341,7 +321,7 @@
      "at": 0,
      "d": 0.3,
      "to": [
-      -12,
+      -14,
       -4
      ]
     },
@@ -356,7 +336,7 @@
      ]
     }
    ],
-   "hold": 1.5,
+   "hold": 1.4,
    "cam": [
     -6.0,
     -4.85,
@@ -366,9 +346,9 @@
    ]
   },
   {
-   "id": "b13",
+   "id": "b12",
    "who": "dog",
-   "text": "I am a good boy. I want that croissant.",
+   "text": "I am a good boy. Give me the croissant.",
    "short": true,
    "do": [
     {
@@ -389,28 +369,7 @@
    ]
   },
   {
-   "id": "b14",
-   "who": "leo",
-   "text": "Grandma! The dog wants your croissant!",
-   "short": true,
-   "do": [
-    {
-     "a": "jump",
-     "who": "leo",
-     "at": 0.1,
-     "d": 0.7
-    }
-   ],
-   "cam": [
-    -12.4,
-    -4.5,
-    4.2,
-    -6,
-    0
-   ]
-  },
-  {
-   "id": "b15",
+   "id": "b13",
    "who": "granny",
    "text": "Over my dead body.",
    "short": true,
@@ -429,7 +388,7 @@
       -4.9
      ],
      "at": 0.3,
-     "d": 2.6
+     "d": 2.4
     }
    ],
    "thought": true,
@@ -442,18 +401,19 @@
    ]
   },
   {
-   "id": "b16",
+   "id": "b14",
    "who": "dot",
-   "text": "Morning, everyone! Mail!",
+   "text": "Morning! Mail!",
    "short": true,
    "do": [
     {
      "a": "wave",
      "who": "dot",
      "at": 0.1,
-     "d": 1.4
+     "d": 1.2
     }
    ],
+   "hold": 1.4,
    "cam": [
     -4.2,
     -4.9,
@@ -463,7 +423,7 @@
    ]
   },
   {
-   "id": "b17",
+   "id": "b15",
    "who": "dot",
    "text": "Please don't let the dog see me.",
    "short": true,
@@ -478,7 +438,7 @@
    ]
   },
   {
-   "id": "b18",
+   "id": "b16",
    "who": "dog",
    "text": "MAIL LADY!",
    "short": true,
@@ -493,78 +453,41 @@
      "a": "walk",
      "who": "dot",
      "to": [
-      7,
+      3,
       -4.9
      ],
-     "at": 0.6,
-     "d": 1.7
+     "at": 0.5,
+     "d": 1.6
     },
     {
      "a": "panic",
      "who": "dot",
-     "at": 0.5,
-     "d": 1.8
+     "at": 0.4,
+     "d": 1.7
     },
     {
      "a": "walk",
      "who": "dog",
      "to": [
-      6,
+      2,
       -4.7
      ],
-     "at": 0.8,
-     "d": 1.8
+     "at": 0.7,
+     "d": 1.7
     }
    ],
    "thought": true,
-   "hold": 2.6,
+   "hold": 2.4,
    "cam": [
-    -4.5,
+    -2.5,
     -4.9,
-    12,
+    9,
     4,
-    1.5
+    1.2
    ]
   },
   {
-   "id": "b19",
-   "who": "N",
-   "text": "By noon, nobody on Maple Corner said a word.",
-   "short": true,
-   "do": [],
-   "cam": [
-    -9,
-    -5,
-    15,
-    4,
-    2
-   ]
-  },
-  {
-   "id": "b20",
-   "who": "N",
-   "text": "They didn't have to.",
-   "short": true,
-   "do": [
-    {
-     "a": "look",
-     "who": "baker",
-     "at": 0.2,
-     "d": 0.4,
-     "at_who": "leo"
-    }
-   ],
-   "hold": 1.8,
-   "cam": [
-    -9,
-    -5,
-    15,
-    4,
-    2
-   ]
-  },
-  {
-   "id": "b21",
+   "id": "b17",
    "who": "leo",
    "text": "I broke Mr. Bun's window last week.",
    "short": true,
@@ -579,7 +502,7 @@
    ]
   },
   {
-   "id": "b22",
+   "id": "b18",
    "who": "baker",
    "text": "LEO!",
    "short": true,
@@ -599,20 +522,9 @@
      ],
      "at": 0.35,
      "d": 1.3
-    },
-    {
-     "a": "walk",
-     "who": "dog",
-     "to": [
-      -11.1,
-      -4.5
-     ],
-     "at": 0.2,
-     "d": 1.6,
-     "face": 3.14
     }
    ],
-   "hold": 1.9,
+   "hold": 1.7,
    "cam": [
     -10,
     -5,
@@ -622,28 +534,69 @@
    ]
   },
   {
-   "id": "b23",
-   "who": "dog",
-   "text": "Best. Tuesday. Ever.",
+   "id": "b19",
+   "who": "N",
+   "text": "Luckily, nobody could hear the narrator.",
+   "short": true,
+   "do": [],
+   "cam": [
+    -8.6,
+    -5,
+    10,
+    4,
+    1.4
+   ]
+  },
+  {
+   "id": "b20",
+   "who": "N",
+   "text": "I ate the croissant.",
+   "short": true,
+   "do": [],
+   "thought": true,
+   "hold": 2.0,
+   "cam": [
+    -8.8,
+    -5,
+    12.5,
+    4,
+    1.4
+   ]
+  },
+  {
+   "id": "b21",
+   "who": "granny",
+   "text": "WHO SAID THAT?",
    "short": true,
    "do": [
     {
-     "a": "cheer",
-     "who": "dog",
+     "a": "panic",
+     "who": "granny",
+     "at": 0,
+     "d": 1.6
+    },
+    {
+     "a": "jump",
+     "who": "bob",
+     "at": 0.1,
+     "d": 0.7
+    },
+    {
+     "a": "jump",
+     "who": "nei",
      "at": 0.2,
-     "d": 1.4
+     "d": 0.7
     }
    ],
-   "thought": true,
-   "hold": 2.4,
+   "hold": 2.2,
    "cam": [
-    -11.1,
-    -4.5,
-    3.4,
-    10,
-    -0.3
+    -11.2,
+    -4.6,
+    5.6,
+    -6,
+    0.3
    ]
   }
  ],
- "thumb_t": 26
+ "thumb_t": 36
 }

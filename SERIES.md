@@ -41,6 +41,9 @@ One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats o
 Use 4+ characters per episode. Set the cast's `look` to one of these ids (the id itself works too).
 Thoughts: a beat with `"thought": true` is heard as a thought (bubble over the head, pale-blue slanted caption,
 echo in the mix, mouth closed). Lines a character says aloud have no flag.
+Built-in life (no JSON needed): listeners turn toward whoever is speaking, talkers gesture, everyone blinks,
+everyone startles when a thought slips out, and when the narrator has a thought (`"who": "N", "thought": true`)
+the whole cast stares into the camera. A meta twist like that makes a strong last beat.
 
 ## Format: "What if there were no ___?"
 Every episode asks one question: what would happen if something everyday disappeared or stopped

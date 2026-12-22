@@ -148,7 +148,19 @@ function setRig(c, t) {
   // which way the drawing faces on screen: the walk/look heading projected onto the camera's right vector
   const right = V3(Math.cos(toCam), 0, -Math.sin(toCam)), dir = Math.cos(s.h) * right.x + Math.sin(s.h) * right.z;
   if (c.sc) { c.sc.position.copy(c.m.position); c.sc.rotation.set(0, SUN_YAW, 0); }
-  draw(c.g, c.look, { ...q, lie: 0, walk: !!s.walking, ph: s.walking ? s.walking.ph : 0, dir: c.ghost ? 1 : dir < -0.15 ? -1 : 1, lookX: Math.min(1, Math.abs(dir) * 2 + 0.2), talk: talkAt(c, t), t, sil: c.ghost, eyes: c.ghost ? 1 - q.lie : 0 });
+  // life: listeners turn to whoever speaks, everyone startles when a thought slips out, talkers gesture, eyes blink
+  const ph = c.x0 * 1.7 + c.z0, cur = EP.beats.find((b) => b.inc && t >= b.t0 && t < b.t0 + b.d), talking = talkAt(c, t) > 0;
+  const looking = ACT.some((a) => a.who === c.id && a.a === 'look' && t >= a.t0 && t < a.t0 + 2.5);
+  const busy = ACT.some((a) => a.who === c.id && a.a !== 'look' && a.a !== 'walk' && t >= a.t0 && t < a.t1);
+  let d2 = dir, lookX = Math.min(1, Math.abs(dir) * 2 + 0.2);
+  if (!s.walking && cur && !looking && !c.ghost) {
+    if (cur.who === 'N' && cur.thought) lookX = 0;   // the narrator was heard: everyone stares into the camera
+    else if (cur.who !== c.id && CI[cur.who] && !CI[cur.who].ghost) { const o = place(CI[cur.who], t), dx = (o.x - s.x) * right.x + (o.z - s.z) * right.z; if (Math.abs(dx) > 0.3) { d2 = dx; lookX = 1; } }
+  }
+  if (cur?.thought && cur.who !== c.id && t - cur.t0 < 1.1 && !busy) { q.mood = cur.who === 'N' ? 'panic' : q.mood || 'up'; if (t - cur.t0 < 0.45) q.y += 0.05 * Math.sin(Math.PI * (t - cur.t0) / 0.45); }
+  if (talking && !busy) { q.aR += 0.6 * Math.max(0, Math.sin(t * 2.7 + ph)); q.aL += 0.3 * Math.max(0, Math.sin(t * 2.1 + ph + 1)); q.tilt += 0.05 * Math.sin(t * 3 + ph); }
+  q.blink = ((t + ph * 3) % 3.4 + 3.4) % 3.4 < 0.12;
+  draw(c.g, c.look, { ...q, lie: 0, walk: !!s.walking, ph: s.walking ? s.walking.ph : 0, dir: c.ghost ? 1 : d2 < -0.15 ? -1 : 1, lookX, talk: talkAt(c, t), t, sil: c.ghost, eyes: c.ghost ? 1 - q.lie : 0 });
   c.tex.needsUpdate = true;
   bubble(c, s, t);
   return s;

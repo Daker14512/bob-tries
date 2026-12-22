@@ -140,8 +140,9 @@ function face(g, L, q) {
   g.lineWidth = 7; g.strokeStyle = INK;
   for (const s of [-1, 1]) {
     const ex = s * (ST ? ST.es : 58), ey = ST ? ST.ey : -14;
+    if (q.blink && m !== 'happy' && m !== 'closed' && m !== 'panic') { g.beginPath(); g.moveTo(ex - 26, ey + 6); g.quadraticCurveTo(ex, ey + 14, ex + 26, ey + 6); g.lineWidth = 9; g.stroke(); g.lineWidth = 7; continue; }
     if (m === 'happy' || m === 'closed') { g.beginPath(); m === 'happy' ? g.arc(ex, ey + 12, 24, Math.PI * 1.15, Math.PI * 1.85) : (g.moveTo(ex - 24, ey + 4), g.lineTo(ex + 24, ey + 4)); g.lineWidth = 9; g.stroke(); g.lineWidth = 7; continue; }
-    const big = m === 'panic' ? 1.25 : 1, pr = m === 'panic' ? 11 : 17;
+    const big = m === 'panic' ? 1.25 : m === 'up' ? 1.12 : 1, pr = m === 'panic' ? 11 : 17;
     if (ST?.eye === 'bean') { g.fillStyle = INK; g.beginPath(); g.ellipse(ex + px * 0.5, ey, 15 * big, 27 * big, 0, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(ex + px * 0.5 + 5, ey - 11, 6, 0, 7); g.fill(); continue; }
     if (ST?.eye === 'glossy' || ST?.eye === 'big') {
       const k = ST.eye === 'big' ? 1.25 : 1, iris = L.iris || '#6B4A2E';
