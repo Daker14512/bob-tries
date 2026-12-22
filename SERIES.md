@@ -37,11 +37,17 @@ One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats o
 Voices (Kokoro, offline, free): N `bm_fable` 0.95, Bob `am_echo` 1.0, Nei `af_bella`, the shadow `am_onyx` 0.88; others in the episode's `voices`.
 Face design: `"style": "A"` (Soft round: round head, glossy coloured eyes, small nose, full hair with a shine). Keep A for every episode.
 
-## Story shape
-18–26 beats; long cut 60–80 s, Short 45–57 s. Hook in the first line → a small problem on the corner → it grows in
-three steps → it lands somewhere unexpected → one-line narrator button → `next`: "Tomorrow on Maple Corner: …".
-Mark the hook, each step's peak, the landing and the button `"short": true`.
-
+## Story shape (what keeps people watching a Short)
+18–24 beats; Short 50–57 s, long cut 60–80 s.
+- **Conflict in the first 3 seconds**, shown, not explained (ep. 1: Bob waves, his shadow doesn't, then "I quit.").
+- **Mostly dialogue.** The narrator only bridges (one short line at a time); characters argue, react, answer back.
+- **Every line short** (2–8 words), one idea, a clear speaker. Questions and comebacks beat statements.
+- **Three escalating gags** in the middle, each bigger than the last, each with a reaction shot.
+- **Nei gets the dry punchline** at least once.
+- **A turn** (someone says thank you / sorry / the truth), then **a role-reversal button that echoes the opening line**,
+  so the end loops back into the start and people watch again.
+- `next`: "Tomorrow on Maple Corner: …" promising tomorrow's problem.
+Mark every beat `"short": true` except slow bridges; cut bridges first when the Short runs long.
 ## Episode format
 `{id, title, next, names, voices, cast: {id: {at, look, face, noShadow, ghost, lying, copy, scale}}, beats, open, close, thumb_t}`
 Beat: `{id, who: N|<cast id>, text, short, hold?, cam?: [spot, dist, yaw°, up] | [x, z, dist, yaw°, up], cam_s?, cut?, do: [...]}`
