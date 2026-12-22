@@ -25,7 +25,7 @@ One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats o
 - The street with a zebra **crossing** at x = 8 (`cross_n`, `cross_s` kerbs), lamp posts, a hydrant, a bin.
 - South side: **the bus stop** (`bus_stop`), **Nei's mint house** (`nei_house`) and **the park** (`park`, `park_sun`,
   `fountain`, `bench`). Also `corner`, `street`, `center`, `far_west`, `far_east`.
-- Squash-and-spring props: `fountain`, `bench`, `bus_stop`, `bob_house`, `nei_house`.
+- Squash-and-spring props: `fountain`, `bench`, `bus_stop`, `sundial`, `bob_house`, `nei_house`.
 
 ## People (`chars.js` `LOOKS`)
 - **Bob**: round head, a full orange mop with three tufts, green eyes, freckles, coral hoodie, blue jeans. Cheerful, overconfident, kind.
@@ -37,17 +37,25 @@ One episode JSON → a vertical YouTube Short (≤ 59 s, `"short": true` beats o
 Voices (Kokoro, offline, free): N `bm_fable` 0.95, Bob `am_echo` 1.0, Nei `af_bella`, the shadow `am_onyx` 0.88; others in the episode's `voices`.
 Face design: `"style": "A"` (Soft round: round head, glossy coloured eyes, small nose, full hair with a shine). Keep A for every episode.
 
-## Story shape (what keeps people watching a Short)
-18–24 beats; Short 50–57 s, long cut 60–80 s.
-- **Conflict in the first 3 seconds**, shown, not explained (ep. 1: Bob waves, his shadow doesn't, then "I quit.").
-- **Mostly dialogue.** The narrator only bridges (one short line at a time); characters argue, react, answer back.
-- **Every line short** (2–8 words), one idea, a clear speaker. Questions and comebacks beat statements.
-- **Three escalating gags** in the middle, each bigger than the last, each with a reaction shot.
-- **Nei gets the dry punchline** at least once.
-- **A turn** (someone says thank you / sorry / the truth), then **a role-reversal button that echoes the opening line**,
-  so the end loops back into the start and people watch again.
-- `next`: "Tomorrow on Maple Corner: …" promising tomorrow's problem.
-Mark every beat `"short": true` except slow bridges; cut bridges first when the Short runs long.
+## Format: "What if there were no ___?"
+Every episode asks one question: what would happen if something everyday disappeared or stopped
+(shadows, gravity, money, the internet, colours, sound, the bus, bread, keys, night…), and Maple Corner lives through it.
+Title: `What If ___?` (≤ 40 chars). `kicker`: `MAPLE CORNER · WHAT IF #N`.
+Shape (Short 50–57 s, long cut 55–75 s, 18–22 beats):
+1. **The question in the first line**, over a picture that already shows it starting (ep. 1: "What if every shadow on Earth disappeared?").
+2. **It happens to Bob first**, personally and funny (his shadow quits).
+3. **It spreads to the whole corner** with one big visual (every shadow on the street fades: `shadowsOff`).
+4. **Two or three real facts**, each one line from the narrator, each immediately *shown* as a gag on the corner
+   (no shadows → the brain can't tell what touches the ground → Bob and Nei float; shadows told time → the sundial is blank).
+   Facts must be true and simple; no numbers you are not sure of.
+5. **Dialogue between the facts**: Bob panics, Nei gets the dry punchline ("Ask your shadow.").
+6. **The fix**, small and human (a thank-you), and the world comes back.
+7. **A button that echoes the opening** (Nei greets the shadow, not Bob), so the end loops into the start.
+8. `next`: "Next time on Maple Corner: what if ___?"
+Lines short (2–10 words), one idea each. Mark every beat `"short": true` except slow bridges; cut those first when the Short runs long.
+Tools for the world changing: `shadowsOff: [from, to]` (all cast shadows fade out and back), `float {who, at, until}`,
+`until: "bID+sec"` on any action, props to squash (`fountain`, `bench`, `bus_stop`, `sundial`, the houses).
+
 ## Episode format
 `{id, title, next, names, voices, cast: {id: {at, look, face, noShadow, ghost, lying, copy, scale}}, beats, open, close, thumb_t}`
 Beat: `{id, who: N|<cast id>, text, short, hold?, cam?: [spot, dist, yaw°, up] | [x, z, dist, yaw°, up], cam_s?, cut?, do: [...]}`

@@ -1,7 +1,8 @@
 {
  "id": "ep001",
- "title": "The Shadow Who Quit",
- "next": "Tomorrow on Maple Corner: the bakery runs out of bread.",
+ "title": "What If Shadows Disappeared?",
+ "kicker": "MAPLE CORNER \u00b7 WHAT IF #1",
+ "next": "Next time on Maple Corner: what if gravity switched off for five seconds?",
  "style": "A",
  "cuts": true,
  "names": {
@@ -38,7 +39,7 @@
    "look": "bob",
    "copy": {
     "of": "bob",
-    "until": "b01+0",
+    "until": "b02+0",
     "lag": 0.14
    }
   },
@@ -58,12 +59,16 @@
    "face": 0
   }
  },
+ "shadowsOff": [
+  "b06+0.4",
+  "b19+0.6"
+ ],
  "open": [
-  8.2,
-  -5.5,
+  10.6,
+  -5.6,
+  6.5,
   10,
-  4,
-  1.6
+  2.4
  ],
  "close": [
   "park",
@@ -74,48 +79,35 @@
  "beats": [
   {
    "id": "b01",
-   "who": "bob",
-   "text": "Morning, Nei!",
-   "short": true,
-   "do": [
-    {
-     "a": "wave",
-     "who": "bob",
-     "at": 0.1,
-     "d": 1.6
-    },
-    {
-     "a": "wave",
-     "who": "nei",
-     "at": 0.5,
-     "d": 1.2
-    }
-   ],
-   "hold": 1.9,
-   "cam": [
-    8.2,
-    -5.5,
-    10,
-    4,
-    1.6
-   ]
-  },
-  {
-   "id": "b02",
    "who": "N",
-   "text": "Bob's shadow did not wave.",
+   "text": "What if every shadow on Earth disappeared?",
    "short": true,
    "do": [
     {
      "a": "look",
      "who": "bob",
-     "at": 0.3,
+     "at": 0.6,
      "d": 0.5,
      "to": [
       13,
       -6.4
      ]
-    },
+    }
+   ],
+   "cam": [
+    10.6,
+    -5.6,
+    6.5,
+    10,
+    2.4
+   ]
+  },
+  {
+   "id": "b02",
+   "who": "N",
+   "text": "On Maple Corner, it started with Bob's.",
+   "short": true,
+   "do": [
     {
      "a": "walk",
      "who": "shadow",
@@ -123,12 +115,12 @@
       11.5,
       -5.6
      ],
-     "at": 0.4,
+     "at": 0.5,
      "d": 1.3
     }
    ],
    "cam": [
-    11.6,
+    11,
     -5.6,
     6,
     12,
@@ -148,7 +140,7 @@
      "d": 0.8
     }
    ],
-   "hold": 1.9,
+   "hold": 1.8,
    "cam": [
     11,
     -5.5,
@@ -188,110 +180,95 @@
   {
    "id": "b05",
    "who": "shadow",
-   "text": "Thirty-one years of copying you. Have you seen how you dance?",
-   "short": true,
-   "do": [
-    {
-     "a": "shrug",
-     "who": "shadow",
-     "at": 0.4,
-     "d": 2.2
-    }
-   ],
-   "cam": [
-    11.5,
-    -5.6,
-    4.6,
-    10,
-    0.4
-   ]
-  },
-  {
-   "id": "b06",
-   "who": "bob",
-   "text": "...Great?",
-   "short": true,
-   "do": [
-    {
-     "a": "shrug",
-     "who": "bob",
-     "at": 0,
-     "d": 1.2
-    }
-   ],
-   "hold": 1.4,
-   "cam": [
-    10,
-    -5.4,
-    3.8,
-    -8,
-    0
-   ]
-  },
-  {
-   "id": "b07",
-   "who": "shadow",
-   "text": "Like this.",
-   "short": true,
-   "do": [
-    {
-     "a": "panic",
-     "who": "shadow",
-     "at": 0.3,
-     "d": 2.4
-    }
-   ],
-   "hold": 2.9,
-   "cam": [
-    10.8,
-    -5.5,
-    6.5,
-    5,
-    0.6
-   ]
-  },
-  {
-   "id": "b08",
-   "who": "N",
-   "text": "And with that, the shadow walked out.",
+   "text": "Watch me.",
    "short": true,
    "do": [
     {
      "a": "walk",
      "who": "shadow",
      "to": "cross_n",
-     "at": 0.2,
-     "d": 1.0
+     "at": 0.3,
+     "d": 1.1
     },
     {
      "a": "walk",
      "who": "shadow",
      "to": "cross_s",
-     "at": 1.2,
+     "at": 1.4,
      "d": 1.8
     }
    ],
+   "hold": 1.6,
+   "cam": [
+    11,
+    -5.5,
+    6.5,
+    10,
+    0.8
+   ]
+  },
+  {
+   "id": "b06",
+   "who": "N",
+   "text": "Then every other shadow on the street followed.",
+   "short": true,
+   "do": [],
+   "hold": 3.4,
    "cam": [
     "cross_s",
+    11,
+    -25,
+    2.5
+   ]
+  },
+  {
+   "id": "b07",
+   "who": "N",
+   "text": "Without shadows, your brain can't tell where things touch the ground.",
+   "short": true,
+   "do": [],
+   "cam": [
+    8.2,
+    -5.5,
+    10,
+    4,
+    1.6
+   ]
+  },
+  {
+   "id": "b08",
+   "who": "N",
+   "text": "So everything looks like it's floating.",
+   "short": true,
+   "do": [
+    {
+     "a": "float",
+     "who": "bob",
+     "at": 0.2,
+     "until": "b19+0.9"
+    },
+    {
+     "a": "float",
+     "who": "nei",
+     "at": 0.5,
+     "until": "b19+0.9"
+    }
+   ],
+   "hold": 2.8,
+   "cam": [
+    8.2,
+    -5.5,
     9,
-    -30,
-    1.5
+    4,
+    1.2
    ]
   },
   {
    "id": "b09",
    "who": "nei",
-   "text": "Bob. Your shadow is leaving.",
+   "text": "Bob. Are you flying?",
    "short": true,
-   "do": [
-    {
-     "a": "look",
-     "who": "nei",
-     "at": 0,
-     "d": 0.4,
-     "to": "cross_s"
-    }
-   ],
+   "do": [],
    "cam": [
     6.4,
     -5.3,
@@ -303,16 +280,17 @@
   {
    "id": "b10",
    "who": "bob",
-   "text": "Wait! Where are you going?",
-   "short": false,
+   "text": "I have no idea!",
+   "short": true,
    "do": [
     {
-     "a": "jump",
+     "a": "panic",
      "who": "bob",
      "at": 0.1,
-     "d": 0.7
+     "d": 1.4
     }
    ],
+   "hold": 1.6,
    "cam": [
     10,
     -5.4,
@@ -323,123 +301,36 @@
   },
   {
    "id": "b11",
-   "who": "shadow",
-   "text": "To lie in the sun. Like a normal shadow.",
+   "who": "N",
+   "text": "For thousands of years, shadows also told us the time.",
    "short": true,
-   "do": [
-    {
-     "a": "walk",
-     "who": "shadow",
-     "to": "park_sun",
-     "at": 0,
-     "d": 2.0
-    },
-    {
-     "a": "lie",
-     "who": "shadow",
-     "at": 2.1,
-     "d": 0.8
-    }
-   ],
-   "hold": 3.2,
+   "do": [],
+   "hold": 3.4,
    "cam": [
-    "park_sun",
-    7,
-    10,
-    2.5
+    "sundial",
+    4.5,
+    15,
+    1.6
    ]
   },
   {
    "id": "b12",
-   "who": "N",
-   "text": "Life without a shadow was strange.",
+   "who": "bob",
+   "text": "So... what time is it?",
    "short": false,
-   "do": [
-    {
-     "a": "tap",
-     "who": "bob",
-     "at": 0.2,
-     "d": 2
-    }
-   ],
+   "do": [],
    "cam": [
     10,
     -5.4,
-    6,
-    14,
-    1
+    4.2,
+    10,
+    0
    ]
   },
   {
    "id": "b13",
-   "who": "N",
-   "text": "People thought Bob was a ghost.",
-   "short": false,
-   "do": [
-    {
-     "a": "jump",
-     "who": "bob",
-     "at": 1.2,
-     "d": 0.7
-    }
-   ],
-   "hold": 2.4,
-   "cam": [
-    10,
-    -5.4,
-    4.4,
-    -6,
-    0
-   ]
-  },
-  {
-   "id": "b14",
    "who": "nei",
-   "text": "Have you tried saying sorry?",
-   "short": true,
-   "do": [
-    {
-     "a": "look",
-     "who": "nei",
-     "at": 0,
-     "d": 0.3,
-     "at_who": "bob"
-    }
-   ],
-   "cam": [
-    6.4,
-    -5.3,
-    4.2,
-    -12,
-    0
-   ]
-  },
-  {
-   "id": "b15",
-   "who": "bob",
-   "text": "To my SHADOW?",
-   "short": true,
-   "do": [
-    {
-     "a": "panic",
-     "who": "bob",
-     "at": 0,
-     "d": 1.3
-    }
-   ],
-   "hold": 1.5,
-   "cam": [
-    10,
-    -5.4,
-    4,
-    8,
-    0
-   ]
-  },
-  {
-   "id": "b16",
-   "who": "nei",
-   "text": "Have you tried saying anything?",
+   "text": "No idea. Ask your shadow.",
    "short": true,
    "do": [
     {
@@ -458,9 +349,9 @@
    ]
   },
   {
-   "id": "b17",
+   "id": "b14",
    "who": "N",
-   "text": "So Bob crossed the street.",
+   "text": "So Bob went to find it.",
    "short": true,
    "do": [
     {
@@ -481,8 +372,8 @@
      "a": "walk",
      "who": "bob",
      "to": [
-      12,
-      14.6
+      11.4,
+      13.6
      ],
      "at": 2.7,
      "d": 1.4
@@ -505,15 +396,15 @@
      "a": "walk",
      "who": "nei",
      "to": [
-      16,
-      12.6
+      15.6,
+      12.4
      ],
      "at": 3.5,
      "d": 1.5
     }
    ],
    "cam_s": 2.4,
-   "hold": 5.1,
+   "hold": 4.8,
    "cam": [
     "park",
     14,
@@ -522,164 +413,133 @@
    ]
   },
   {
+   "id": "b15",
+   "who": "shadow",
+   "text": "We're on strike.",
+   "short": true,
+   "do": [
+    {
+     "a": "walk",
+     "who": "shadow",
+     "to": "park_sun",
+     "at": 0,
+     "d": 0.01
+    },
+    {
+     "a": "shrug",
+     "who": "shadow",
+     "at": 0.2,
+     "d": 1.4
+    }
+   ],
+   "hold": 1.8,
+   "cam": [
+    13,
+    13.5,
+    4.6,
+    12,
+    0.4
+   ]
+  },
+  {
+   "id": "b16",
+   "who": "bob",
+   "text": "What do you want?",
+   "short": true,
+   "do": [],
+   "cam": [
+    11.4,
+    13.6,
+    3.8,
+    -10,
+    0
+   ]
+  },
+  {
+   "id": "b17",
+   "who": "shadow",
+   "text": "A thank you. One. In thirty-one years.",
+   "short": true,
+   "do": [],
+   "cam": [
+    13,
+    13.5,
+    4.6,
+    12,
+    0.4
+   ]
+  },
+  {
    "id": "b18",
    "who": "bob",
-   "text": "Hey. Thanks. For thirty-one years.",
+   "text": "...Thank you.",
    "short": true,
    "do": [
     {
      "a": "look",
      "who": "bob",
      "at": 0,
-     "d": 0.4,
-     "to": "park_sun"
+     "d": 0.3,
+     "at_who": "shadow"
     }
    ],
+   "hold": 1.7,
    "cam": [
-    12,
-    14.6,
-    3.8,
+    11.4,
+    13.6,
+    3.6,
     -10,
     0
    ]
   },
   {
    "id": "b19",
-   "who": "shadow",
-   "text": "Even the dancing?",
-   "short": true,
-   "do": [
-    {
-     "a": "stand",
-     "who": "shadow",
-     "at": 0,
-     "d": 0.8
-    }
-   ],
-   "hold": 1.9,
-   "cam": [
-    13.2,
-    13.8,
-    4.8,
-    10,
-    0.4
-   ]
-  },
-  {
-   "id": "b20",
-   "who": "bob",
-   "text": "Especially the dancing.",
-   "short": true,
-   "do": [
-    {
-     "a": "cheer",
-     "who": "bob",
-     "at": 0.5,
-     "d": 1.1
-    }
-   ],
-   "cam": [
-    12,
-    14.6,
-    3.8,
-    -10,
-    0
-   ]
-  },
-  {
-   "id": "b21",
    "who": "N",
-   "text": "The shadow came back. On one condition.",
+   "text": "And just like that, every shadow came back.",
    "short": true,
    "do": [
     {
      "a": "walk",
      "who": "shadow",
      "to": [
-      12,
-      14.6
+      11.4,
+      13.6
      ],
      "at": 0.3,
-     "d": 1.1
+     "d": 1.0
     },
     {
      "a": "lie",
      "who": "shadow",
-     "at": 1.5,
+     "at": 1.4,
      "d": 0.6
     }
    ],
    "hold": 3.0,
    "cam": [
-    13,
-    15.6,
+    12.6,
+    14.6,
     8,
     6,
     3.6
    ]
   },
   {
-   "id": "b22",
-   "who": "shadow",
-   "text": "Today, you copy me.",
-   "short": true,
-   "do": [
-    {
-     "a": "cheer",
-     "who": "shadow",
-     "at": 0.4,
-     "d": 1.2
-    },
-    {
-     "a": "cheer",
-     "who": "bob",
-     "at": 1.0,
-     "d": 1.2
-    }
-   ],
-   "hold": 2.4,
-   "cam": [
-    13,
-    15.6,
-    8,
-    6,
-    3.6
-   ]
-  },
-  {
-   "id": "b23",
+   "id": "b20",
    "who": "N",
-   "text": "He was terrible at it.",
+   "text": "Nothing floated. The sundial worked again.",
    "short": true,
-   "do": [
-    {
-     "a": "jump",
-     "who": "shadow",
-     "at": 0.1
-    },
-    {
-     "a": "jump",
-     "who": "bob",
-     "at": 0.6
-    },
-    {
-     "a": "facepalm",
-     "who": "nei",
-     "at": 0.3,
-     "d": 2.0
-    }
-   ],
-   "hold": 2.2,
+   "do": [],
+   "hold": 2.6,
    "cam": [
-    14,
-    15.2,
-    10,
-    4,
-    3.8
+    "sundial",
+    4.5,
+    15,
+    1.6
    ]
   },
   {
-   "id": "b24",
+   "id": "b21",
    "who": "nei",
    "text": "Morning, Bob's shadow!",
    "short": true,
@@ -699,13 +559,13 @@
    ],
    "hold": 2.6,
    "cam": [
-    14,
-    15.2,
-    10,
+    13.4,
+    14.4,
+    9.5,
     4,
     3.8
    ]
   }
  ],
- "thumb_t": 16.2
+ "thumb_t": 20
 }

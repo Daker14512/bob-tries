@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const SPOT = {
   center: [2, 0], bob_door: [10, -5.4], bob_house: [10, -9], corner: [4.6, -5.4], cross_n: [8, -4.6], cross_s: [8, 4.6],
-  park: [12, 11], park_sun: [13, 13.5], bench: [15, 9.2], fountain: [9, 12], bus_stop: [-8, 5.2], bakery: [-11, -5.4],
+  park: [12, 11], park_sun: [13, 13.5], sundial: [5.4, 12.6], bench: [15, 9.2], fountain: [9, 12], bus_stop: [-8, 5.2], bakery: [-11, -5.4],
   nei_house: [-19, 6], street: [0, 0], far_west: [-30, -5.2], far_east: [32, -5.2],
 };
 export const PROP = {};
@@ -41,6 +41,7 @@ export async function build(scene) {
   add(W, boxG(22, 0.12, 12), pbr('leafy_grass', [7, 4], { color: '#C4EB8E' }), 13, 0, 13.2, { cast: false });
   add(W, boxG(2, 0.13, 12), std('#D8C7A6', { roughness: 0.95 }), 8, 0, 13.2, { cast: false });
   fountain(W, 9, 12);
+  sundial(W, 4.6, 11.4);
   // north side: the bakery, the side street, Bob's house and two more; south: the bus stop and Nei's house
   building(W, -12, -7, 10, 7.5, { tex: 'brick_wall_09', tint: '#FFFFFF', shop: 'BAKERY', awning: ['#D94A3D', '#FFF4E6'], roof: '#7A4A3A' });
   building(W, -24, -7, 9, 9.5, { tex: 'clay_plaster', tint: '#9FC7E8', roof: '#4E5A6B' });
@@ -154,6 +155,16 @@ function flowerBox(g, x, y, z, face) {   // a planter with a mound of leaves and
   for (let i = 0; i < 16; i++) { const f = new THREE.IcosahedronGeometry(0.065, 0).translate(-0.62 + (i % 8) * 0.18 + (i > 7 ? 0.09 : 0), 0.46 + (i > 7 ? 0.08 : 0) + 0.04 * Math.sin(i * 5.7), (i % 3 - 1) * 0.1 * face);
     col.setHSL((hue + (i % 3) * 0.03) % 1, 0.8, i % 4 ? 0.62 : 0.92); const n = f.attributes.position.count, cs = new Float32Array(n * 3); for (let k = 0; k < n; k++) col.toArray(cs, k * 3); f.setAttribute('color', new THREE.BufferAttribute(cs, 3)); flowers.push(f); }
   add(g, mergeGeometries(leaves), LEAF, x, y, z); add(g, mergeGeometries(flowers.map((f) => f.toNonIndexed ? f.toNonIndexed() : f)), FLOWER, x, y, z, { cast: false });
+}
+function sundial(W, x, z) {   // a stone pedestal, a bronze dial with hour marks, a tall gnomon: its shadow is the clock
+  const g = new THREE.Group(); g.position.set(x, 0.12, z); W.add(g); PROP.sundial = g;
+  const stone = std('#D9D2C3', { roughness: 0.85 }), bronze = std('#B0874A', { metalness: 0.8, roughness: 0.35 });
+  add(g, new THREE.CylinderGeometry(0.42, 0.55, 1.0, 24).translate(0, 0.5, 0), stone);
+  add(g, new THREE.CylinderGeometry(0.62, 0.62, 0.08, 40).translate(0, 1.04, 0), bronze);
+  const face = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#C8A46A'; c.beginPath(); c.arc(128, 128, 124, 0, 7); c.fill(); c.strokeStyle = '#5A3E1E'; c.lineWidth = 5; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; c.beginPath(); c.moveTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); c.lineTo(128 + Math.cos(a) * 116, 128 + Math.sin(a) * 116); c.stroke(); } c.beginPath(); c.arc(128, 128, 118, 0, 7); c.stroke(); });
+  add(g, new THREE.CircleGeometry(0.6, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: face, metalness: 0.5, roughness: 0.4 }), 0, 1.085, 0, { cast: false });
+  const gs = new THREE.Shape(); gs.moveTo(-0.45, 0); gs.lineTo(0.45, 0); gs.lineTo(-0.45, 0.55); gs.closePath();
+  add(g, new THREE.ExtrudeGeometry(gs, { depth: 0.04, bevelEnabled: false }).translate(0, 0, -0.02), bronze, 0, 1.08, 0);
 }
 function fountain(W, x, z) {
   const g = new THREE.Group(); g.position.set(x, 0.12, z); W.add(g); PROP.fountain = g;

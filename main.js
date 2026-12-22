@@ -43,9 +43,9 @@ let T = T0;
 for (const b of EP.beats) { b.inc = !SHORT || !!b.short; b.t0 = T; b.d = b.inc ? Math.max(b.hold || 0, VDUR[b.id] + GAP) : 0; T += b.d; BEAT[b.id] = b; }
 const END = T + 0.3, DUR = END + 2.8;
 const tAt = (spec, b) => { if (typeof spec === 'number') return b.t0 + (b.inc ? spec : 0); const m = /^(\w+)\+([\d.]+)$/.exec(spec), bb = BEAT[m[1]]; return bb.t0 + (bb.inc ? +m[2] : 0); };
-const DEF = { walk: 2, wave: 1.4, cheer: 1.4, jump: 0.8, panic: 2, shrug: 1.6, facepalm: 2.2, tap: 2, look: 0.5, lie: 0.8, stand: 0.8, squash: 1.1 };
+const DEF = { float: 3, walk: 2, wave: 1.4, cheer: 1.4, jump: 0.8, panic: 2, shrug: 1.6, facepalm: 2.2, tap: 2, look: 0.5, lie: 0.8, stand: 0.8, squash: 1.1 };
 const ACT = [];
-for (const b of EP.beats) for (const a of b.do || []) { a.t0 = tAt(a.at ?? 0, b); a.t1 = a.t0 + (b.inc ? (a.d ?? DEF[a.a] ?? 1) : 0.01); ACT.push(a); }
+for (const b of EP.beats) for (const a of b.do || []) { a.t0 = tAt(a.at ?? 0, b); a.t1 = a.until ? tAt(a.until, BEAT[a.until.split('+')[0]]) : a.t0 + (b.inc ? (a.d ?? DEF[a.a] ?? 1) : 0.01); if (a.t1 <= a.t0) a.t1 = a.t0 + 0.01; ACT.push(a); }   // until: an end anchored to another beat
 ACT.sort((x, y) => x.t0 - y.t0);
 const EV = [];
 for (const b of EP.beats) if (b.inc) EV.push({ t: b.t0, type: 'vo', id: b.id, who: b.who });
@@ -72,6 +72,7 @@ const CAST = Object.entries(EP.cast).map(([id, c]) => {
   return { id, m, sc, lying: !!c.lying, cv, g: cv.getContext('2d'), tex, look: LOOKS[c.look || id] || LOOKS.guest, x0: at[0], z0: at[1], h0: c.face ?? 0, ghost: !!c.ghost, copy: c.copy };
 });
 const CI = Object.fromEntries(CAST.map((c) => [c.id, c]));
+const SHOFF = EP.shadowsOff && EP.shadowsOff.map((sp) => tAt(sp, BEAT[sp.split('+')[0]]));
 for (const c of CAST) if (c.copy) c.copy.t = tAt(c.copy.until, BEAT[c.copy.until.split('+')[0]]);
 
 function place(c, t) {   // where someone stands, which way they face (radians in xz), walking phase
@@ -111,6 +112,7 @@ function pose(c, t) {
       case 'panic': q.aL = lerp(q.aL, 2.4 + 0.7 * Math.sin(tt * 17), w); q.aR = lerp(q.aR, 2.4 + 0.7 * Math.sin(tt * 17 + 2), w); q.tilt = w * 0.12 * Math.sin(tt * 9); q.y += w * 0.05 * Math.abs(Math.sin(tt * 14)); break;
       case 'shrug': q.aL = lerp(q.aL, 1.25, w); q.aR = lerp(q.aR, 1.25, w); q.tilt = 0.1 * w; q.y += 0.02 * w; break;
       case 'facepalm': q.fR = 1 + w; q.aR = lerp(q.aR, 0.8, w); q.tilt = -0.12 * w; break;
+      case 'float': q.y += w * (0.7 + 0.08 * Math.sin(tt * 3.1 + c.x0)); q.aL = lerp(q.aL, 0.9, w); q.aR = lerp(q.aR, 0.9, w); break;   // no shadow: nothing seems to touch the ground
       case 'tap': q.y += 0.025 * Math.max(0, Math.sin(tt * 10)) * w; q.tilt = 0.05 * Math.sin(tt * 1.4) * w; break;
     }
   }
@@ -163,7 +165,7 @@ function captions(t) {
 function hud(t) {   // series tag, top-left; end card
   const a = sm(seg(t, 0.4, 1.0)) * (1 - sm(seg(t, END, END + 0.5)));
   g2.save(); g2.globalAlpha = a * 0.9; g2.font = `600 ${SHORT ? 30 : 24}px IT, sans-serif`; g2.fillStyle = '#FFFFFF'; g2.shadowColor = 'rgba(0,0,0,.55)'; g2.shadowBlur = 8;
-  g2.fillText(`MAPLE CORNER · DAY ${String(+EPID.replace(/\D/g, '')).padStart(2, '0')}`, SHORT ? 56 : 64, SHORT ? 120 : 70); g2.restore();
+  g2.fillText(EP.kicker || `MAPLE CORNER · DAY ${String(+EPID.replace(/\D/g, '')).padStart(2, '0')}`, SHORT ? 56 : 64, SHORT ? 120 : 70); g2.restore();
   const e = sm(seg(t, END + 0.2, END + 0.8)); if (e <= 0) return;
   g2.save(); g2.globalAlpha = e * 0.55; g2.fillStyle = '#0E0C16'; g2.fillRect(0, 0, W, H); g2.globalAlpha = e; g2.textAlign = 'center'; g2.lineJoin = 'round';
   const size = SHORT ? 76 : 64, lines = []; let cur = ''; g2.font = `800 ${size}px CAP, IT, sans-serif`;
@@ -187,6 +189,8 @@ function render(t) {
   const r = Math.max(10, c.d * 0.9), sc = sun.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = 160; sc.updateProjectionMatrix();
   post.dof.focus = camera.position.distanceTo(c.look); post.dof.aper = SHORT ? 3.2 : 4.5; post.dof.maxCoc = 14;
   post.vig.uniforms.fade.value = sm(seg(t, 0, 0.5));
+  // EP.shadowsOff [from, to]: every cast shadow in the world fades out, then back in
+  if (SHOFF) sun.shadow.intensity = 1 - sm(seg(t, SHOFF[0], SHOFF[0] + 0.9)) + sm(seg(t, SHOFF[1], SHOFF[1] + 0.9));
   post.composer.render();
   g2.drawImage(gl, 0, 0);
   if (t < END) captions(t);
