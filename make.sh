@@ -22,7 +22,8 @@ for F in ${FMTS:-long short}; do
   node core/render/events.mjs "$HERE" --size $SZ --q "ep=$EP&fmt=$F" --out "$D/events_$F.json"
   node core/render/video.mjs "$HERE" --size $SZ --q "ep=$EP&fmt=$F" --fps 30 --workers $WK --out "$D/out/video_$F.mp4"
   "$PY" "$HERE/mix.py" "$EP" $F
-  sh core/render/mux.sh "$D/out/video_$F.mp4" "$D/out/mix_$F.wav" "$D/out/${EP}_$F.mp4" 30 0
+  if [ "$(ffmpeg -version | sed -n '1s/^ffmpeg version n\{0,1\}\([0-9]*\).*/\1/p')" = 6 ]; then sh "$HERE/tools/mux6.sh" "$D/out/video_$F.mp4" "$D/out/mix_$F.wav" "$D/out/${EP}_$F.mp4"   # Ubuntu's ffmpeg 6.1: the library's mux needs 7
+  else sh core/render/mux.sh "$D/out/video_$F.mp4" "$D/out/mix_$F.wav" "$D/out/${EP}_$F.mp4" 30 0; fi
 done
 [ -f "$D/events_long.json" ] || { echo "done $EP (no long cut: no subtitles or thumbnail)"; exit 0; }
 # subtitles for the long version, a thumbnail
