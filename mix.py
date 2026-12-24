@@ -70,12 +70,13 @@ for e in at('panic'):
 # —— voice, ducking, levels ——
 vo = np.zeros((N, 2))
 for e in at('vo'):
+    if not os.path.exists(f'{D}/voice/{e["id"]}.wav'): continue   # a captions-only video ("silent": true)
     x, sr = sf.read(f'{D}/voice/{e["id"]}.wav'); x = x.mean(1) if x.ndim > 1 else x; x = resample_poly(x, SR, sr) if sr != SR else x
     if e.get('thought'):   # a thought: a little echo and a softer top, as if heard inside a head
         x = lp(x, 6000); d1, d2 = int(.11 * SR), int(.23 * SR); y = np.concatenate([x, np.zeros(d2)]); y[d1:d1 + len(x)] += .32 * x; y[d2:d2 + len(x)] += .16 * x; x = y
     add(vo, compress(x, thr=.2, ratio=3), e['t'], 1., 0)
 rms = lambda z: np.sqrt(np.mean(z ** 2) + 1e-12)
-venv = np.convolve(np.abs(vo).max(1), np.ones(int(.25 * SR)) / int(.25 * SR), 'same'); duck = (1 - .5 * np.clip(venv / venv.max() * 4, 0, 1))[:, None]
+venv = np.convolve(np.abs(vo).max(1), np.ones(int(.25 * SR)) / int(.25 * SR), 'same'); duck = (1 - .5 * np.clip(venv / max(venv.max(), 1e-9) * 4, 0, 1))[:, None]
 music *= duck; fx *= .75 + .25 * duck
-tg = rms(vo[np.abs(vo).max(1) > 1e-3]) / 10 ** (10 / 20); music *= tg / rms(music[music.any(1)]); fx *= tg * 1.1 / rms(fx[fx.any(1)])
+tg = rms(vo[np.abs(vo).max(1) > 1e-3]) / 10 ** (10 / 20) if vo.any() else .12   # no voice: the music carries the video; music *= tg / rms(music[music.any(1)]); fx *= tg * 1.1 / rms(fx[fx.any(1)])
 out = limit(vo + music + fx, .9); os.makedirs(f'{D}/out', exist_ok=True); sf.write(f'{D}/out/mix_{FMT}.wav', out.astype(np.float32), SR); print('mix', FMT, round(DUR, 2))

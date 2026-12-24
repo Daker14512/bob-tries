@@ -25,7 +25,7 @@ function add(parent, geo, mat, x = 0, y = 0, z = 0, o = {}) {
 const boxG = (w, h, d) => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0);
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
-export async function build(scene) {
+export async function build(scene, brand = {}) {   // brand {sign, window}: a client's name on the shop front
   const W = new THREE.Group(); scene.add(W);
   // ground: grass everywhere, the street, kerbs, paved sidewalks, markings
   add(W, new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), pbr('leafy_grass', [90, 90], { color: '#B9E08A' }), 0, -0.01, 0, { cast: false });
@@ -43,7 +43,7 @@ export async function build(scene) {
   fountain(W, 9, 12);
   sundial(W, 4.6, 11.4);
   // north side: the bakery, the side street, Bob's house and two more; south: the bus stop and Nei's house
-  building(W, -12, -7, 10, 7.5, { tex: 'brick_wall_09', tint: '#FFFFFF', shop: 'BAKERY', awning: ['#D94A3D', '#FFF4E6'], roof: '#7A4A3A' });
+  building(W, -12, -7, 10, 7.5, { tex: 'brick_wall_09', tint: '#FFFFFF', shop: brand.sign || 'BAKERY', client: !!brand.sign, shopWin: brand.window || 'FRESH TODAY', awning: ['#D94A3D', '#FFF4E6'], roof: '#7A4A3A' });
   building(W, -24, -7, 9, 9.5, { tex: 'clay_plaster', tint: '#9FC7E8', roof: '#4E5A6B' });
   PROP.bob_house = building(W, 10, -7, 8, 6.8, { tex: 'clay_plaster', tint: '#FFD86B', roof: '#B5523B', door: '#D9473A' });
   building(W, 19.5, -7, 8.5, 9, { tex: 'clay_plaster', tint: '#C6B3F0', roof: '#4E5A6B', door: '#2F5BBF' });
@@ -114,14 +114,15 @@ function building(W, x, z, w, h, o) {
           if (k === 1) { c.fillStyle = '#E8A85A'; c.beginPath(); c.moveTo(x - 40, y - 8); c.quadraticCurveTo(x, y - 60, x + 40, y - 8); c.quadraticCurveTo(x, y - 24, x - 40, y - 8); c.fill(); c.stroke(); }
           if (k === 2) { c.fillStyle = '#F2D08A'; for (const d of [-18, 18]) { c.beginPath(); c.arc(x + d, y - 20, 20, 0, 7); c.fill(); c.stroke(); } } } }
       c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.moveTo(80, 0); c.lineTo(220, 0); c.lineTo(60, H2); c.lineTo(-80, H2); c.fill();
-      c.fillStyle = '#F7E7B8'; c.font = '800 46px IT, serif'; c.textAlign = 'center'; c.fillText('FRESH TODAY', W2 / 2, H2 - 18);
+      c.fillStyle = '#F7E7B8'; c.font = '800 46px IT, serif'; c.textAlign = 'center'; c.fillText(o.shopWin, W2 / 2, H2 - 18);
     });
     add(g, boxG(w - 3.5, 2.1, 0.14), new THREE.MeshStandardMaterial({ map: shop, roughness: 0.08, metalness: 0.2, envMapIntensity: 0.8 }), -1, 0.65, F + face * 0.08, { recv: false });
     const stripes = canvasTex(512, 64, (c, w2, h2) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? o.awning[1] : o.awning[0]; c.fillRect(i * 32, 0, 32, h2); } });
     stripes.wrapS = THREE.RepeatWrapping;
     const aw = add(g, new THREE.BoxGeometry(w - 0.6, 0.06, 1.8), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.9 }), 0, 3.25, F + face * 0.85); aw.rotation.x = face * 0.35;
-    const sign = canvasTex(1024, 220, (c, w2, h2) => { c.fillStyle = '#2B3A33'; c.fillRect(0, 0, w2, h2); c.strokeStyle = '#E9C46A'; c.lineWidth = 12; c.strokeRect(14, 14, w2 - 28, h2 - 28); c.fillStyle = '#F7E7B8'; c.font = '800 140px IT, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.shop, w2 / 2, h2 / 2 + 8); });
-    const sg = add(g, new THREE.PlaneGeometry(4.6, 1.0), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6 }), -0.5, 4.0, F + face * 0.05, { cast: false }); if (face < 0) sg.rotation.y = Math.PI;
+    const sign = canvasTex(1024, 220, (c, w2, h2) => { c.fillStyle = '#2B3A33'; c.fillRect(0, 0, w2, h2); c.strokeStyle = '#E9C46A'; c.lineWidth = 12; c.strokeRect(14, 14, w2 - 28, h2 - 28); c.fillStyle = '#F7E7B8'; c.font = '800 140px IT, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.shop, w2 / 2, h2 / 2 + 8, w2 - 80); });
+    if (o.client) add(g, boxG(5.2, 1.22, 0.16), std('#2B3A33'), 1.5, 3.75, F + face * 0.55);   // a client's sign stands in front of the upstairs windows
+    const sg = add(g, o.client ? new THREE.PlaneGeometry(5.1, 1.1) : new THREE.PlaneGeometry(4.6, 1.0), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6 }), o.client ? 1.5 : -0.5, o.client ? 4.36 : 4.0, F + face * (o.client ? 0.64 : 0.05), { cast: false }); if (face < 0) sg.rotation.y = Math.PI;
   } else for (let sx = -w / 2 + 1.6; sx <= w / 2 - 1.5; sx += 2.6) if (Math.abs(sx) > 1.2) window_(g, sx, 1.3, F, face, glass, frame, shut, false);
   // door with a step, a lamp and a small canopy
   const dx = o.shop ? w / 2 - 1.2 : 0;

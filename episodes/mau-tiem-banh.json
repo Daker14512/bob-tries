@@ -1,0 +1,302 @@
+{
+ "id": "mau-tiem-banh",
+ "title": "Video mẫu: Tiệm bánh",
+ "kicker": "TIỆM BÁNH GÓC PHỐ",
+ "next": "Tiệm Bánh Góc Phố\nNhắn tin đặt bánh ngay!",
+ "brand": {
+  "sign": "TIỆM BÁNH GÓC PHỐ",
+  "window": "BÁNH MỚI RA LÒ"
+ },
+ "silent": true,
+ "capLen": 22,
+ "style": "A",
+ "cuts": true,
+ "cast": {
+  "baker": {
+   "at": [
+    -8.3,
+    -5.5
+   ],
+   "face": 1.57,
+   "scale": 1.28
+  },
+  "granny": {
+   "at": [
+    -11.6,
+    -4.6
+   ],
+   "face": 0,
+   "scale": 0.92
+  },
+  "leo": {
+   "at": [
+    -12.4,
+    -4.5
+   ],
+   "face": 0,
+   "scale": 0.74
+  },
+  "bob": {
+   "at": [
+    -6.6,
+    -4.8
+   ],
+   "face": 3.14
+  },
+  "nei": {
+   "at": [
+    -5.4,
+    -4.9
+   ],
+   "face": 3.14
+  }
+ },
+ "open": [
+  -10.4,
+  -5,
+  10,
+  0,
+  0.3
+ ],
+ "close": [
+  -10.4,
+  -5,
+  10,
+  0,
+  0.3
+ ],
+ "beats": [
+  {
+   "id": "b01",
+   "who": "bob",
+   "text": "Từ nay, tôi ăn kiêng!",
+   "short": true,
+   "do": [
+    {
+     "a": "cheer",
+     "who": "bob",
+     "at": 0.1,
+     "d": 1.6
+    }
+   ],
+   "cam": [
+    -6.6,
+    -4.8,
+    4.6,
+    10,
+    0
+   ]
+  },
+  {
+   "id": "b02",
+   "who": "baker",
+   "text": "Bánh mới ra lò đây!",
+   "short": true,
+   "do": [
+    {
+     "a": "wave",
+     "who": "baker",
+     "at": 0.1,
+     "d": 1.6
+    }
+   ],
+   "cam": [
+    -8.3,
+    -5.5,
+    5,
+    8,
+    0
+   ]
+  },
+  {
+   "id": "b03",
+   "who": "bob",
+   "text": "Thơm quá...",
+   "short": true,
+   "do": [
+    {
+     "a": "tap",
+     "who": "bob",
+     "at": 0,
+     "d": 1.3
+    }
+   ],
+   "cam": [
+    -6.6,
+    -4.8,
+    4.6,
+    10,
+    0
+   ],
+   "thought": true,
+   "hold": 1.4
+  },
+  {
+   "id": "b04",
+   "who": "granny",
+   "text": "Còn nóng không con?",
+   "short": true,
+   "do": [],
+   "cam": [
+    -11.6,
+    -4.6,
+    4.6,
+    -8,
+    0
+   ]
+  },
+  {
+   "id": "b05",
+   "who": "baker",
+   "text": "Nóng hổi luôn bà ơi!",
+   "short": true,
+   "do": [
+    {
+     "a": "cheer",
+     "who": "baker",
+     "at": 0.1,
+     "d": 1.5
+    }
+   ],
+   "cam": [
+    -8.3,
+    -5.5,
+    5,
+    8,
+    0
+   ]
+  },
+  {
+   "id": "b06",
+   "who": "leo",
+   "text": "Cho con hai cái!",
+   "short": true,
+   "do": [
+    {
+     "a": "jump",
+     "who": "leo",
+     "at": 0.2,
+     "d": 0.8
+    }
+   ],
+   "cam": [
+    -12.4,
+    -4.5,
+    4.2,
+    -6,
+    0
+   ]
+  },
+  {
+   "id": "b07",
+   "who": "bob",
+   "text": "Cho tôi năm cái!",
+   "short": true,
+   "do": [
+    {
+     "a": "panic",
+     "who": "bob",
+     "at": 0,
+     "d": 1.5
+    }
+   ],
+   "cam": [
+    -6.6,
+    -4.8,
+    4.6,
+    10,
+    0
+   ]
+  },
+  {
+   "id": "b08",
+   "who": "nei",
+   "text": "Ủa, ăn kiêng mà?",
+   "short": true,
+   "do": [
+    {
+     "a": "look",
+     "who": "nei",
+     "at": 0,
+     "d": 0.3,
+     "at_who": "bob"
+    }
+   ],
+   "cam": [
+    -6.0,
+    -4.85,
+    5.8,
+    2,
+    0.4
+   ]
+  },
+  {
+   "id": "b09",
+   "who": "bob",
+   "text": "Mai kiêng!",
+   "short": true,
+   "do": [
+    {
+     "a": "shrug",
+     "who": "bob",
+     "at": 0,
+     "d": 1.4
+    }
+   ],
+   "cam": [
+    -6.6,
+    -4.8,
+    4.6,
+    10,
+    0
+   ],
+   "hold": 1.6
+  },
+  {
+   "id": "b10",
+   "who": "N",
+   "text": "Hôm nay mua 2 tặng 1!",
+   "short": true,
+   "do": [
+    {
+     "a": "cheer",
+     "who": "baker",
+     "at": 0.0,
+     "d": 2
+    },
+    {
+     "a": "cheer",
+     "who": "granny",
+     "at": 0.1,
+     "d": 2
+    },
+    {
+     "a": "cheer",
+     "who": "leo",
+     "at": 0.2,
+     "d": 2
+    },
+    {
+     "a": "cheer",
+     "who": "bob",
+     "at": 0.30000000000000004,
+     "d": 2
+    },
+    {
+     "a": "cheer",
+     "who": "nei",
+     "at": 0.4,
+     "d": 2
+    }
+   ],
+   "cam": [
+    -10.4,
+    -5,
+    10,
+    0,
+    0.3
+   ],
+   "hold": 2.6
+  }
+ ]
+}

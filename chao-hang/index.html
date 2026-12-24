@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bộ chào hàng video shop</title>
+<meta name="claude:search" content="Bộ chào hàng dịch vụ làm video hoạt hình ngắn cho shop: video mẫu tiệm bánh, bảng giá, tin nhắn mẫu có nút sao chép, câu hỏi nhận đơn và quy tắc cọc tiền. Người dùng nhập tên shop, sao chép tin nhắn rồi gửi. Giao diện mái hiên sọc đỏ trắng, nền vàng. Còn gọi là sales kit.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Inter+Tight:wght@500;700&display=swap"><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1724);--ink:light-dark(#2B2233,#f7f0fa);--y:light-dark(#FFE15A,#4a3b0c);--card:light-dark(#f4f1ea,#2e2538);--red:light-dark(#b52f24,#ff8a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 'Inter Tight',system-ui,sans-serif;overflow-x:clip}
+.aw{height:36px;background:repeating-linear-gradient(90deg,#D94A3D 0 44px,#fff 44px 88px)}
+section,header{padding:clamp(28px,4vw,56px) max(16px,calc(50vw - 540px))}header,.y{background:var(--y)}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:32px;align-items:center}
+h1,h2,h3{font-family:'Baloo 2',sans-serif;font-weight:800;line-height:1.08;margin:0 0 12px;text-wrap:balance}h1{font-size:clamp(34px,5vw,52px)}h2{font-size:32px}h3{font-size:22px}p{max-width:66ch;margin:0 0 12px}
+video{width:100%;aspect-ratio:9/16;border-radius:22px;border:7px solid #2B2233;background:#2B2233;display:block}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.c{background:var(--card);border-radius:18px;padding:20px;display:flex;flex-direction:column}.c p{white-space:pre-line;flex:1}
+label{font-weight:700;display:block;margin:16px 0 6px}input{font:inherit;width:100%;max-width:420px;min-height:46px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
+button{font:700 16px 'Inter Tight',sans-serif;min-height:44px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+ol,ul{margin:0;padding-left:22px;max-width:70ch}li{margin-bottom:9px}b.p{font:800 36px/1 'Baloo 2',sans-serif;color:var(--red)}
+@media(max-width:560px){header{grid-template-columns:minmax(0,1fr)}video{max-width:240px}}
+</style></head><body><div class="aw"></div>
+<header><div><h1>Hôm nay: nhắn 20 shop, xin 1 đơn đầu tiên</h1><p>Gửi video mẫu kèm bảng giá cho shop quen trước, rồi tới shop gần nhà. Ai quan tâm thì xin tên shop và gửi lại một hình xem trước có biển hiệu của họ.</p>
+<label for="shop">Tên shop sắp nhắn</label><input id="shop" placeholder="Ví dụ: Trà sữa Mây" autocomplete="off"><p style="margin-top:8px">Tên này tự điền vào các tin nhắn bên dưới.</p></div>
+<video controls playsinline preload="metadata" poster="khung-mau.jpg" src="video-mau.mp4"></video></header>
+<section><h2>Tin nhắn để gửi</h2><div class="g" id="msgs"></div></section>
+<section class="y"><h2>Bảng giá</h2><p>Đây là giá khởi điểm để thử, chưa khảo sát thị trường. Có 3 khách trả tiền rồi hãy tính chuyện tăng giá.</p><div class="g">
+<div class="c"><h3>Dùng thử</h3><b class="p">150k</b><p>1 video khoảng 15 giây, sửa chữ 1 lần.</p></div>
+<div class="c"><h3>Tiêu chuẩn</h3><b class="p">250k</b><p>1 video 20–30 giây, kịch bản riêng, sửa 2 lần.</p></div>
+<div class="c"><h3>Gói 4 video</h3><b class="p">800k</b><p>4 video tiêu chuẩn, mỗi tuần 1 video.</p></div></div></section>
+<section><h2>Từ lúc khách trả lời đến lúc nhận tiền</h2><ol>
+<li>Xin tên shop. Gửi tên đó cho Claude trong phiên làm việc này để làm một hình xem trước.</li><li>Khách ưng thì gửi bộ câu hỏi nhận đơn.</li><li>Gửi kịch bản chữ cho khách duyệt.</li><li>Nhận cọc 50%, rồi mới dựng video.</li><li>Gửi bản xem thử chất lượng thấp, sửa theo số lần đã hẹn.</li><li>Nhận nốt 50%, gửi file nét.</li></ol></section>
+<section class="y"><h2>Nói rõ với khách để tránh rắc rối</h2><ul>
+<li>Video là hoạt hình có chữ tiếng Việt và nhạc nền, chưa có giọng đọc. Khách có thể tự thu giọng gửi sang.</li>
+<li>Bối cảnh hiện có là tiệm bánh trên phố. Món khác vẫn làm được, nhưng hỏi Claude trước khi hứa ngày giao.</li>
+<li>Không hứa tăng doanh số hay lượt xem.</li><li>Không dùng logo, nhạc hay nhân vật mà khách không có quyền dùng.</li>
+<li>Tên shop và khuyến mãi trong video mẫu là hư cấu. Đừng nói đó là khách cũ.</li>
+<li>Khách bảo bấm link, đưa mã OTP hay chuyển phí để "nhận tiền" là lừa đảo. Chỉ cần đưa số tài khoản.</li></ul></section>
+<script>{
+const M=[["Shop quen","Chào bạn, mình mới nhận làm video hoạt hình ngắn cho shop. Mình gửi bạn xem thử một video mẫu nhé.\n\nNếu {s} muốn thử, mình làm miễn phí một hình có biển hiệu của shop để bạn xem trước, không ưng thì thôi, không sao cả."],
+["Shop chưa quen","Chào {s}, mình làm video hoạt hình ngắn để shop đăng TikTok, Reels và Zalo. Biển hiệu trong phim mang tên shop, nội dung vui xoay quanh món shop bán. Video mẫu ở dưới ạ.\n\nGiá thử 150k một video. Shop muốn xem trước miễn phí một hình có tên {s} không ạ?"],
+["Nhắc lại sau 2 ngày","Chào {s}, hôm trước mình có gửi video mẫu. Shop đang có món mới hay khuyến mãi nào cần đăng không ạ? Nếu chưa cần thì mình xin phép không nhắn thêm nhé."],
+["Câu hỏi nhận đơn","Bạn cho mình xin mấy thông tin để viết kịch bản nhé:\n1. Tên shop ghi trên biển hiệu\n2. Món hoặc dịch vụ muốn giới thiệu\n3. Khuyến mãi, nếu có, và ngày hết hạn\n4. Câu kêu gọi ở cuối, ví dụ: nhắn tin đặt hàng\n5. Ngày cần nhận video"],
+["Xin cọc","Kịch bản bạn duyệt rồi, mình bắt đầu dựng nhé. Mình xin cọc trước 50%, phần còn lại bạn chuyển sau khi xem bản thử và trước khi nhận file nét. Mình gửi số tài khoản ngay dưới đây."],
+["Khách chê đắt","Mình hiểu ạ. Bạn thử một video 150k trước, dùng thấy hợp thì hãy làm tiếp. Nếu bây giờ chưa tiện, khi nào shop có khuyến mãi bạn nhắn mình nhé."]];
+const s=document.getElementById('shop'),box=document.getElementById('msgs'),T=[];
+for(const [h,t] of M){const c=document.createElement('div');c.className='c';const a=document.createElement('h3'),p=document.createElement('p'),b=document.createElement('button');a.textContent=h;b.textContent='Sao chép';
+b.onclick=async()=>{try{await navigator.clipboard.writeText(p.textContent);b.textContent='Đã sao chép'}catch{getSelection().selectAllChildren(p);b.textContent='Đã chọn chữ, hãy bấm sao chép'}setTimeout(()=>b.textContent='Sao chép',2000)};c.append(a,p,b);box.append(c);T.push([p,t])}
+const fill=()=>T.forEach(([p,t])=>p.textContent=t.replaceAll('{s}',s.value.trim()||'shop'));s.addEventListener('input',()=>{fill();window.claude?.hot?.snapshot(()=>({v:s.value}))});
+const start=d=>{if(d?.v)s.value=d.v;fill()};fill();window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>

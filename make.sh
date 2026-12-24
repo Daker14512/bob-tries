@@ -7,8 +7,10 @@ PY="$LIB/.venv/bin/python"; D="$HERE/episodes/$EP"; WK=${WORKERS:-4}
 mkdir -p "$D/voice" "$D/out"
 # voice (Kokoro, offline and free): one wav per beat
 python3 - "$HERE/episodes/$EP.json" "$D/voice/lines.json" <<'PY'
-import json, sys
+import json, os, sys
 E = json.load(open(sys.argv[1]))
+if E.get('silent'):   # captions only: each line stays up long enough to read (about 14 characters a second)
+    json.dump({b['id']: round(max(1.1, .5 + len(b['text']) / 14), 2) for b in E['beats']}, open(os.path.dirname(sys.argv[2]) + '/dur.json', 'w')); sys.exit()
 json.dump([{'id': b['id'], 'text': b['text'], 'voice': E['voices'][b['who']][0], 'speed': E['voices'][b['who']][1],
             'lang': 'en-gb' if E['voices'][b['who']][0][0] == 'b' else 'en-us'} for b in E['beats']], open(sys.argv[2], 'w'), indent=1)
 PY
@@ -22,6 +24,7 @@ for F in ${FMTS:-long short}; do
   "$PY" "$HERE/mix.py" "$EP" $F
   sh core/render/mux.sh "$D/out/video_$F.mp4" "$D/out/mix_$F.wav" "$D/out/${EP}_$F.mp4" 30 0
 done
+[ -f "$D/events_long.json" ] || { echo "done $EP (no long cut: no subtitles or thumbnail)"; exit 0; }
 # subtitles for the long version, a thumbnail
 python3 - "$HERE/episodes/$EP.json" "$D/events_long.json" "$D/out/${EP}_long.srt" <<'PY'
 import json, sys

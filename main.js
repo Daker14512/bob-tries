@@ -26,7 +26,9 @@ const AWAY = Math.atan2(-SUN.z, -SUN.x);   // ground direction every shadow poin
 const groundY = (x, z) => (x > 2 && x < 24 && z > 7.2 && z < 19.2) ? 0.12 : (Math.abs(z) > 4.1 && Math.abs(z) < 7) || (Math.abs(x) > 4 && Math.abs(x) < 7 && z < -4) ? 0.15 : Math.abs(z) <= 4.1 || (Math.abs(x) < 4 && z < 0) ? 0.002 : 0;
 const sun = new THREE.DirectionalLight('#FFDFA8', 3.8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target, new THREE.HemisphereLight('#CFE3FF', '#6F8F55', 0.18));
-await build(scene);
+const VI = 'aăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậếềểễệốồổỗộớờởỡợứừửữựíìỉĩịýỳỷỹỵ₫';
+if (EP.brand) await Promise.all(['800 96px CAP', '800 96px IT', '600 30px IT'].map((f) => document.fonts.load(f, 'Aa' + VI)));   // Vietnamese glyphs, before the shop sign is painted
+await build(scene, EP.brand);
 const post = makePost(renderer, scene, camera, W, H, { ssaa: 1, ao: false });
 post.bloom.strength = 0.12; post.bloom.threshold = 1.2;
 Object.assign(post.vig.uniforms, { amt: { value: 0.3 }, warm: { value: 0.35 }, contrast: { value: 0.22 }, sat: { value: 1.2 }, fade: { value: 1 } });
@@ -181,7 +183,8 @@ function camAt(t) {
 }
 
 // ===================== captions: big white words in the middle (Short) / a bold line at the bottom (long) =====================
-function chunks(text) { const out = [], words = text.split(' '); let cur = []; for (const w of words) { cur.push(w); if (cur.join(' ').length > (SHORT ? 10 : 26) || /[.,!?…]$/.test(w)) { out.push(cur.join(' ')); cur = []; } } if (cur.length) out.push(cur.join(' ')); return out; }
+function chunks(text) { const out = [], words = text.split(' '); let cur = []; for (const w of words) { cur.push(w); if (cur.join(' ').length > (EP.capLen || (SHORT ? 10 : 26)) || (EP.capLen ? /[.!?…]$/ : /[.,!?…]$/).test(w)) { out.push(cur.join(' ')); cur = []; } } if (cur.length) out.push(cur.join(' ')); return out; }
+function wrap(g, s, max) { const out = []; let cur = ''; for (const w of s.split(' ')) { const tr = cur ? cur + ' ' + w : w; if (cur && g.measureText(tr).width > max) { out.push(cur); cur = w; } else cur = tr; } return [...out, cur]; }
 function captions(t) {
   const b = EP.beats.find((b) => b.inc && t >= b.t0 && t < b.t0 + Math.max(VDUR[b.id] + 0.25, 0.9)); if (!b) return;
   const ch = chunks(b.text), tot = ch.reduce((s, c) => s + c.length + 3, 0), span = VDUR[b.id];
@@ -189,7 +192,9 @@ function captions(t) {
   const st = b.t0 + span * ch.slice(0, i).reduce((s, c) => s + c.length + 3, 0) / tot, pop = 0.82 + 0.18 * backOut(seg(t, st, st + 0.18));
   const size = SHORT ? 92 : 64, y = SHORT ? H * 0.64 : H - 120, col = b.thought ? '#A8DCFF' : b.who === 'N' ? '#FFFFFF' : b.who === 'shadow' ? '#C9B8FF' : '#FFE15A';
   g2.save(); g2.translate(W / 2, y); g2.scale(pop, pop); if (b.thought) g2.transform(1, 0, -0.18, 1, 0, 0); g2.font = `800 ${size}px CAP, IT, sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineJoin = 'round';
-  g2.lineWidth = size * 0.22; g2.strokeStyle = '#111018'; g2.strokeText(ch[i], 0, 0); g2.fillStyle = col; g2.fillText(ch[i], 0, 0); g2.restore();
+  g2.lineWidth = size * 0.22; g2.strokeStyle = '#111018'; g2.fillStyle = col;
+  const ls = wrap(g2, ch[i], W * 0.86); for (const pass of ['strokeText', 'fillText']) ls.forEach((ln, k) => g2[pass](ln, 0, (k - (ls.length - 1) / 2) * size * 1.12));
+  g2.restore();
 }
 function hud(t) {   // series tag, top-left; end card
   const a = sm(seg(t, 0.4, 1.0)) * (1 - sm(seg(t, END, END + 0.5)));
@@ -197,8 +202,8 @@ function hud(t) {   // series tag, top-left; end card
   g2.fillText(EP.kicker || `MAPLE CORNER · DAY ${String(+EPID.replace(/\D/g, '')).padStart(2, '0')}`, SHORT ? 56 : 64, SHORT ? 120 : 70); g2.restore();
   const e = sm(seg(t, END + 0.2, END + 0.8)); if (e <= 0) return;
   g2.save(); g2.globalAlpha = e * 0.55; g2.fillStyle = '#0E0C16'; g2.fillRect(0, 0, W, H); g2.globalAlpha = e; g2.textAlign = 'center'; g2.lineJoin = 'round';
-  const size = SHORT ? 76 : 64, lines = []; let cur = ''; g2.font = `800 ${size}px CAP, IT, sans-serif`;
-  for (const w of EP.next.split(' ')) { const tr = cur ? cur + ' ' + w : w; if (g2.measureText(tr).width > W * 0.82 && cur) { lines.push(cur); cur = w; } else cur = tr; } lines.push(cur);
+  const size = SHORT ? 76 : 64, lines = []; g2.font = `800 ${size}px CAP, IT, sans-serif`;
+  for (const part of EP.next.split('\n')) lines.push(...wrap(g2, part, W * 0.82));   // \n: a forced line break
   lines.forEach((ln, i) => { const y = H / 2 + (i - (lines.length - 1) / 2) * size * 1.15; g2.lineWidth = size * 0.2; g2.strokeStyle = '#111018'; g2.strokeText(ln, W / 2, y); g2.fillStyle = '#FFE15A'; g2.fillText(ln, W / 2, y); });
   g2.restore();
 }
